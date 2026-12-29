@@ -34,6 +34,52 @@ public sealed class FormulaExpressionTests
         { 'id': 'Phase', 'type': 'Enum', 'caption': 'Фазы', 'enum': 'Phases', 'default': '_1' },
         { 'id': 'Rows', 'type': 'Table', 'caption': 'Строки', 'columns': [ 'Text' ] }";
 
+    [Fact]
+    public void TemplateFormulaOverridesOnlyItsOwnGraphAndPersistsChanges()
+    {
+        var schema = Load(Schema("@@[Name]", true, ("G", "[@@[F]]"))).Schema!;
+        schema.Templates.Add(new SchemaTemplate { Id = "T", Caption = "Test", Parameters = { new TemplateParameter("F") } });
+        var editor = new SchemaEditorViewModel(schema);
+        var field = editor.FindTemplate("T")!.Parameters.Single();
+        field.DefaultText = "=IF(@@[Count] > 0, @@[Count] * 2, \"" + new string('X', 300) + "\")";
+        var snapshot = new SchemaSnapshot(Load(ParameterSchemaJson.Write(editor.Draft)));
+        var source = V2("A", Pair("TEMPLATE", "t"), Pair("Count", 3), Pair("Name", "base"));
+        var calculation = Calculate(source, snapshot);
+        Assert.Equal("[6]", calculation.Text("G"));
+        Assert.Empty(new SchemaValidator().Validate(editor.Draft));
+        Assert.Same(calculation.Formulas, Calculate(source, snapshot).Formulas);
+        Assert.Equal(new[] { "F", "G" }, calculation.SetValue("Count", 4).Select(value => value.Id));
+        Assert.Equal("[8]", calculation.Text("G"));
+        calculation.SetTemplate(null);
+        Assert.Equal("[base]", calculation.Text("G"));
+        Assert.Empty(calculation.SetValue("Count", 5));
+        calculation.SetTemplate("T");
+        Assert.Equal("[10]", calculation.Text("G"));
+        var patch = new XDataPatch(snapshot);
+        var written = patch.Apply(source, SelectionEdit.SetParameter("Count", 7));
+        Assert.Equal("14", XDataV2.Read(written, snapshot).Find("F")!.Value);
+        field.DefaultText = "";
+        Assert.Null(field.Model.Default);
+        Assert.Equal("@@[Name]", field.InheritedDefault);
+        Assert.Equal("[base]", Calculate(source, new SchemaSnapshot(Load(ParameterSchemaJson.Write(editor.Draft)))).Text("G"));
+    }
+
+    [Fact]
+    public void TemplateFormulaValidatesSyntaxAndCyclesInTheEffectiveGraph()
+    {
+        var schema = Load(Schema("@@[Name]", false, ("G", "[@@[F]]"))).Schema!;
+        var field = new TemplateParameter("F", new JsonString("=1 +"));
+        schema.Templates.Add(new SchemaTemplate { Id = "T", Caption = "Test", Parameters = { field } });
+        var validator = new SchemaValidator();
+        Assert.Contains(validator.Validate(schema), issue => issue.Code == SchemaIssueCode.InvalidFormat);
+        field.Default = new JsonString("@@[G]");
+        Assert.Contains(validator.Validate(schema), issue => issue.Code == SchemaIssueCode.CyclicFormat);
+        schema.Templates[0].Parameters.Add(new TemplateParameter("G", new JsonString("N-@@[Name]")));
+        Assert.Empty(validator.Validate(schema));
+        var snapshot = new SchemaSnapshot(Load(ParameterSchemaJson.Write(schema)));
+        Assert.Equal("N-abc", Calculate(V2("A", Pair("TEMPLATE", "T"), Pair("Name", "abc")), snapshot).Text("F"));
+    }
+
     [Theory]
     [InlineData("=@@[Power] * 2", "25")]
     [InlineData("=(@@[Power] + @@[Reserve]) / @@[Count]", "6,5")]
