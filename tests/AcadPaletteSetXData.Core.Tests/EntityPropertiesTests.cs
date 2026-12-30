@@ -38,14 +38,14 @@ public sealed class EntityPropertiesTests
 
         model.Selection.Apply(new[] { block });
         var attributes = Assert.Single(grid.Roots);
-        Assert.Equal("Атрибуты", attributes.Caption);
+        Assert.Equal("属性", attributes.Caption);
         Assert.Equal(new[] { ("TAG", "TAG", "ЩУ1"), ("EMPTY", "EMPTY", "") },
             attributes.Children.Select(row => (row.Id!, row.Caption, row.Value)));
 
         model.Selection.Apply(new[] { polyline });
         var geometry = Assert.Single(grid.Roots);
-        Assert.Equal("Геометрия", geometry.Caption);
-        Assert.Equal(new[] { ("geomLength", "Длина", "7.5"), ("geomSquare", "Площадь", "2.25") },
+        Assert.Equal("几何图形", geometry.Caption);
+        Assert.Equal(new[] { ("geomLength", "长度", "7.5"), ("geomSquare", "面积", "2.25") },
             geometry.Children.Select(row => (row.Id!, row.Caption, row.Value)));
         Assert.All(attributes.Children.Concat(geometry.Children), row =>
         {
@@ -85,7 +85,7 @@ public sealed class EntityPropertiesTests
         Assert.Equal("7.5 м / 2.25 м²", geometryCalculation.Text("Measure"));
         Assert.Equal("17.25", geometryCalculation.Text("Total"));
         Assert.False(geometryCalculation.Find("Total")!.IsError);
-        Assert.Equal("неизвестная ссылка @@[tag]", geometryCalculation.Find("Name")!.Error);
+        Assert.Equal("未知引用 @@[tag]", geometryCalculation.Find("Name")!.Error);
 
         Assert.Equal("=@@[\"Label\"] & @@[Other]", FormulaExpression.RenameReference("=@@[\"Label\"] & @@[Label]", "Label", "Other"));
     }

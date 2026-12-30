@@ -68,7 +68,7 @@ public sealed class NavigatorValueSource
     public static NavigatorValueSource Parse(string? text)
     {
         var source = (text ?? "").Trim();
-        if (source.Length == 0) return new NavigatorValueSource(source, NavigatorSourceKind.Parameter, Array.Empty<FormatFragment>(), null, "пустой источник значения");
+        if (source.Length == 0) return new NavigatorValueSource(source, NavigatorSourceKind.Parameter, Array.Empty<FormatFragment>(), null, "值为空的数据源");
         if (IsParameterId(source))
             return new NavigatorValueSource(source, NavigatorSourceKind.Parameter, new[] { FormatFragment.Parameter(source, false) }, null, null);
         if (CalculatedFormat.IsFormula(source))
@@ -78,10 +78,10 @@ public sealed class NavigatorValueSource
         }
         if (source.IndexOf("@@", StringComparison.Ordinal) < 0)
             return new NavigatorValueSource(source, NavigatorSourceKind.Parameter, Array.Empty<FormatFragment>(), null,
-                "«" + source + "» не является идентификатором параметра или форматом @@[Id]");
+                "“" + source + "” 不是参数 id 或 @@[id] 格式");
         var fragments = CalculatedFormat.Parse(source, out var error);
         if (error is null && !fragments.Any(fragment => fragment.Reference != null))
-            error = "формат «" + source + "» не ссылается ни на один параметр";
+            error = "格式“" + source + "”未引用任何参数";
         return new NavigatorValueSource(source, NavigatorSourceKind.Format, fragments, null, error);
     }
 
@@ -150,7 +150,7 @@ public sealed class NavigatorValueSource
             if (resolved.Value.IsError) failed ??= resolved.Value.Error;
             return resolved.Value.Text;
         }, target.Culture);
-        if (failed != null) return NavigatorValue.Failed("зависит от ошибочного значения: " + failed);
+        if (failed != null) return NavigatorValue.Failed("依赖于错误的值：" + failed);
         return NavigatorValue.Of(text);
     }
 }
@@ -239,7 +239,7 @@ public sealed class NavigatorObject
         if (schema.Parameters.TryGetValue(id, out var parameter))
         {
             var calc = Calculation;
-            if (calc is null) return new NavigatorResolved(NavigatorValue.Failed("ошибка вычисления: " + calculationError), null);
+            if (calc is null) return new NavigatorResolved(NavigatorValue.Failed("计算错误：" + calculationError), null);
             var kind = ParameterTypeRegistry.Default.Find(parameter.Type)?.Kind;
             if (calc.Formulas.Find(parameter.Id) != null)
             {
@@ -249,7 +249,7 @@ public sealed class NavigatorObject
                 return new NavigatorResolved(NavigatorValue.Of(result.Text), result.Text);
             }
             if (kind is ParameterKind.Table or ParameterKind.Repeat)
-                return new NavigatorResolved(NavigatorValue.Failed("табличный параметр " + parameter.Id + " не выводится в навигаторе"), null);
+                return new NavigatorResolved(NavigatorValue.Failed("表格参数 " + parameter.Id + " 不在导航器中显示"), null);
             var value = calc.Value(parameter.Id!);
             var text = ObjectCalculation.FormatValue(schema, parameter, value, fragment.UseKey, Culture);
             return new NavigatorResolved(NavigatorValue.Of(text), kind == ParameterKind.Enum && value is string ? text : value);
@@ -261,7 +261,7 @@ public sealed class NavigatorObject
         if (!fragment.UseKey && entity.Attributes.TryGetValue(id, out var tag)) return EntityValue(tag, id);
         return schema.Schema is null
             ? new NavigatorResolved(NavigatorValue.Empty, null)
-            : new NavigatorResolved(NavigatorValue.Unknown("неизвестный параметр " + id), null);
+            : new NavigatorResolved(NavigatorValue.Unknown("未知参数 " + id), null);
     }
 
     private NavigatorResolved EntityValue(object? value, string id) =>
@@ -326,7 +326,7 @@ public sealed class NavigatorTreeExpression
         var levels = new List<NavigatorLevel>();
         if (text.Trim().Length == 0)
         {
-            errors.Add("выражение дерева пустое");
+            errors.Add("树表达式为空");
             return new NavigatorTreeExpression(text, levels, errors);
         }
         var parts = Split(text);
@@ -334,15 +334,15 @@ public sealed class NavigatorTreeExpression
         {
             var part = parts[i].Trim();
             var number = (i + 1).ToString(CultureInfo.InvariantCulture);
-            if (part.Length == 0) { errors.Add("уровень " + number + " пустой"); continue; }
+            if (part.Length == 0) { errors.Add("层级 " + number + " 为空"); continue; }
             if (part[0] != '+' && part[0] != '-')
             {
-                errors.Add("уровень " + number + " «" + part + "»: нужен префикс + (включён) или - (выключен)");
+                errors.Add("层级 " + number + " “" + part + "”：需要前缀 +（启用）或 -（禁用）");
                 continue;
             }
             var enabled = part[0] == '+';
             var level = new NavigatorLevel(i, part, enabled, part.Substring(1).Trim(), i == parts.Count - 1);
-            if (enabled && level.Source.Error != null) errors.Add("уровень " + number + " «" + part + "»: " + level.Source.Error);
+            if (enabled && level.Source.Error != null) errors.Add("层级 " + number + " “" + part + "”: " + level.Source.Error);
             levels.Add(level);
         }
         return new NavigatorTreeExpression(text, levels, errors);

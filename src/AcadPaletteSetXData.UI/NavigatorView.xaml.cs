@@ -25,7 +25,7 @@ namespace AcadPaletteSetXData.UI;
 /// </summary>
 public partial class NavigatorView : UserControl
 {
-    private const string ProfileFileFilter = "Профиль навигатора (*.json)|*.json";
+    private const string ProfileFileFilter = "导航器配置 (*.json)|*.json";
     private readonly Dictionary<NavigatorColumnViewModel, GridViewColumn> shown = new Dictionary<NavigatorColumnViewModel, GridViewColumn>();
     private NavigatorViewModel? model;
     private ScrollViewer? scroll;
@@ -55,11 +55,11 @@ public partial class NavigatorView : UserControl
     /// Confirms profile deletion or replacement. The WPF smoke test replaces the message box.
     /// </summary>
     public static Func<string, bool> ConfirmDialog { get; set; } = text =>
-        MessageBox.Show(text, "Навигатор", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+        MessageBox.Show(text, "导航器", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     /// <summary>«Сохранить изменения профиля?»: yes, no or cancel (null).</summary>
     public static Func<string, bool?> AskSaveDialog { get; set; } = text =>
-        MessageBox.Show(text, "Навигатор", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) switch
+        MessageBox.Show(text, "导航器", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) switch
         {
             MessageBoxResult.Yes => true,
             MessageBoxResult.No => false,
@@ -116,7 +116,7 @@ public partial class NavigatorView : UserControl
         }
     }
 
-    private string TreeHeader => "Объект" + (model?.TreeSortGlyph ?? "");
+    private string TreeHeader => "对象" + (model?.TreeSortGlyph ?? "");
 
     private void OnModelColumnsChanged(object? sender, EventArgs args) => BuildColumns();
 
@@ -225,7 +225,7 @@ public partial class NavigatorView : UserControl
         ColumnMenu.Items.Clear();
         if (model == null) return;
         var target = model;
-        var tree = new MenuItem { Header = "Объект (дерево)", IsCheckable = true, IsChecked = true, IsEnabled = false };
+        var tree = new MenuItem { Header = "对象（树）", IsCheckable = true, IsChecked = true, IsEnabled = false };
         ColumnMenu.Items.Add(tree);
         foreach (var column in target.Columns)
         {
@@ -235,7 +235,7 @@ public partial class NavigatorView : UserControl
             ColumnMenu.Items.Add(item);
         }
         ColumnMenu.Items.Add(new Separator());
-        var edit = new MenuItem { Header = "Настроить профиль…", Tag = EditCommand };
+        var edit = new MenuItem { Header = "配置设置…", Tag = EditCommand };
         edit.Click += (_, _) => target.EditProfile();
         ColumnMenu.Items.Add(edit);
     }
@@ -273,20 +273,20 @@ public partial class NavigatorView : UserControl
             item.Click += (_, _) => action();
             ProfileMenu.Items.Add(item);
         }
-        Add("Настроить профиль…", EditCommand, "Название, выражение дерева и колонки активного профиля", target.Profile != null, () => target.EditProfile());
-        Add("Новый профиль…", NewCommand, "Создать профиль на основе активного", true, () => target.NewProfile());
-        Add("Удалить профиль…", DeleteCommand, "Удалить файл активного профиля (с подтверждением)", target.Profile != null, () => target.DeleteProfile());
+        Add("配置设置…", EditCommand, "当前配置的名称、树表达式和列", target.Profile != null, () => target.EditProfile());
+        Add("新建配置…", NewCommand, "基于当前配置新建", true, () => target.NewProfile());
+        Add("删除配置…", DeleteCommand, "删除当前配置文件（需确认）", target.Profile != null, () => target.DeleteProfile());
         ProfileMenu.Items.Add(new Separator());
-        Add("Сохранить", SaveCommand, "Сохранить ширину, порядок и видимость колонок", target.IsDirty, () => target.Save());
+        Add("保存", SaveCommand, "保存列宽、顺序和可见性", target.IsDirty, () => target.Save());
         ProfileMenu.Items.Add(new Separator());
-        Add("Импорт JSON…", ImportCommand, "Загрузить профиль навигатора из файла JSON", true, () => ImportProfile(target));
-        Add("Экспорт JSON…", ExportCommand, "Сохранить активный профиль навигатора в файл JSON", target.Profile != null, () => ExportProfile(target));
+        Add("导入 JSON…", ImportCommand, "从 JSON 文件加载导航器配置", true, () => ImportProfile(target));
+        Add("导出 JSON…", ExportCommand, "将当前导航器配置保存为 JSON 文件", target.Profile != null, () => ExportProfile(target));
         return ProfileMenu;
     }
 
     private void ImportProfile(NavigatorViewModel target)
     {
-        var dialog = new OpenFileDialog { Filter = ProfileFileFilter, DefaultExt = ".json", Title = "Импорт профиля навигатора" };
+        var dialog = new OpenFileDialog { Filter = ProfileFileFilter, DefaultExt = ".json", Title = "导入导航器配置" };
         if (ShowProfileFileDialog(dialog, Window.GetWindow(this)) == true) target.ImportProfile(dialog.FileName);
     }
 
@@ -296,7 +296,7 @@ public partial class NavigatorView : UserControl
         {
             Filter = ProfileFileFilter,
             DefaultExt = ".json",
-            Title = "Экспорт профиля навигатора",
+            Title = "导出导航器配置",
             FileName = target.Profile?.Id + ".json"
         };
         if (ShowProfileFileDialog(dialog, Window.GetWindow(this)) == true) target.ExportProfile(dialog.FileName);
@@ -354,9 +354,9 @@ public partial class NavigatorView : UserControl
         var count = row.Node.LeafCount.ToString(CultureInfo.InvariantCulture);
         var select = new MenuItem
         {
-            Header = "Выделить все устройства группы (" + count + ")",
+            Header = "选中该组的所有设备（" + count + ")",
             Tag = SelectGroupCommand,
-            ToolTip = "Выделить в чертеже все объекты, сгруппированные в «" + row.Node.Name + "», на всех уровнях"
+            ToolTip = "在图纸中选中归入以下分组的所有对象 “" + row.Node.Name + "”, 在所有层级"
         };
         select.Click += (_, _) => target.SelectGroupCommand.Execute(row);
         RowMenu.Items.Add(select);

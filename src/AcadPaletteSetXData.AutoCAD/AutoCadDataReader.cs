@@ -58,11 +58,11 @@ internal sealed class AutoCadDataReader
                             attributes.Add(new KeyValuePair<string, string>(attribute.Tag, text?.Text ?? attribute.TextString));
                         }
                     }
-                    catch (AcException error) { warnings.Add("Атрибут [" + id.Handle + "]: " + error.Message); }
+                    catch (AcException error) { warnings.Add("属性 [" + id.Handle + "]: " + error.Message); }
                 }
                 attributes.AddRange(ConstantAttributes(block.BlockTableRecord, warnings));
             }
-            catch (AcException error) { warnings.Add("Атрибуты: " + error.Message); }
+            catch (AcException error) { warnings.Add("属性：" + error.Message); }
         }
 
         // Some entities expose measurements independently of Curve (Hatch, Region and custom entities).
@@ -103,7 +103,7 @@ internal sealed class AutoCadDataReader
                         result.Add(new KeyValuePair<string, string>(attribute.Tag, text?.Text ?? attribute.TextString));
                     }
                 }
-                catch (AcException error) { warnings.Add("Атрибут [" + id.Handle + "]: " + error.Message); }
+                catch (AcException error) { warnings.Add("属性 [" + id.Handle + "]: " + error.Message); }
             }
         return constants[definitionId] = result;
     }
@@ -129,7 +129,7 @@ internal sealed class AutoCadDataReader
         if (buffer == null) return values;
         foreach (TypedValue value in buffer)
         {
-            if (values.Count == XDataParser.MaxValues) { warnings.Add("Превышен лимит ResultBuffer."); break; }
+            if (values.Count == XDataParser.MaxValues) { warnings.Add("超出 ResultBuffer 限制。"); break; }
             values.Add(new DataValue(value.TypeCode, value.Value is byte[] bytes ? bytes.Clone() : value.Value));
         }
         return values;
@@ -140,13 +140,13 @@ internal sealed class AutoCadDataReader
     {
         if (depth > 32 || visited.Count >= 4096 || !visited.Add(id))
         {
-            warnings.Add("Превышены пределы ExtensionDictionary или обнаружен цикл."); return;
+            warnings.Add("超出 ExtensionDictionary 上限或检测到循环。"); return;
         }
         if (!(transaction.GetObject(id, OpenMode.ForRead) is DBDictionary dictionary)) return;
         foreach (DBDictionaryEntry entry in dictionary)
         {
             if (entry.Value.IsNull || entry.Value.IsErased) continue;
-            if (records.Count >= 4096) { warnings.Add("Превышен лимит XRecord."); break; }
+            if (records.Count >= 4096) { warnings.Add("超出 XRecord 限制。"); break; }
             var path = prefix.Length == 0 ? entry.Key : prefix + "/" + entry.Key;
             try
             {

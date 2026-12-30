@@ -113,14 +113,14 @@ internal sealed class AutoCadNavigatorSource : INavigatorSource, IDisposable
                 {
                     // One object that cannot be parsed does not hide the others.
                     failed++;
-                    Trace(active, "Объект [" + entry.Snapshot.Handle + "] не разобран: " + error.Message);
+                    Trace(active, "对象 [" + entry.Snapshot.Handle + "] 未解析：" + error.Message);
                 }
             }
             items = list.ToArray();
             if (traceEnabled)
                 Trace(active, string.Format(CultureInfo.InvariantCulture,
-                    "Навигатор: {0} чтение, просмотрено {1}, объектов BobrovXDATA {2}, ошибок {3}; {4} мс; кэш значений {5}, разборов XDATA {6}.",
-                    plan == null ? "полное" : "частичное", read, items.Length, state.Objects.FailedCount + failed, timer.ElapsedMilliseconds,
+                    "导航器：读取 {0} 次，检查 {1} 项，BobrovXDATA 对象 {2} 个，错误 {3} 个；{4} 毫秒；值缓存 {5}，XDATA 解析 {6} 次。",
+                    plan == null ? "完整" : "部分", read, items.Length, state.Objects.FailedCount + failed, timer.ElapsedMilliseconds,
                     values.Count, values.ParseCount));
         }
         return new NavigatorSnapshot(state.Objects.Key, items, schema, null, state.Objects.FailedCount + failed);
@@ -156,7 +156,7 @@ internal sealed class AutoCadNavigatorSource : INavigatorSource, IDisposable
         {
             // Issue #66: an object that cannot be read is counted; the others are shown.
             state.Objects.Fail(id);
-            if (traceEnabled) Trace(documents.MdiActiveDocument, "Объект [" + id.Handle + "] не прочитан: " + error.Message);
+            if (traceEnabled) Trace(documents.MdiActiveDocument, "对象 [" + id.Handle + "] 未读取：" + error.Message);
         }
     }
 
@@ -213,7 +213,7 @@ internal sealed class AutoCadNavigatorSource : INavigatorSource, IDisposable
             if (!TryFind(database, value, out var id)) return false;
             SetSelection(active, new[] { id });
             if (zoom) Zoom(active, id);
-            if (traceEnabled) Trace(active, "Навигатор: выбран объект [" + handle + "]" + (zoom ? " с показом." : "."));
+            if (traceEnabled) Trace(active, "导航器：已选中对象 [" + handle + "]" + (zoom ? " 带显示。" : "."));
         }
         return true;
     }
@@ -235,7 +235,7 @@ internal sealed class AutoCadNavigatorSource : INavigatorSource, IDisposable
                 if (TryParseHandle(handle, out var value) && TryFind(database, value, out var id) && seen.Add(id)) ids.Add(id);
             if (ids.Count != 0) SetSelection(active, ids.ToArray());
             if (traceEnabled)
-                Trace(active, string.Format(CultureInfo.InvariantCulture, "Навигатор: выбраны объекты группы: {0} из {1}.", ids.Count, handles.Count));
+                Trace(active, string.Format(CultureInfo.InvariantCulture, "导航器：已选中分组对象：{0}/{1}。", ids.Count, handles.Count));
             return ids.Count;
         }
     }
@@ -245,9 +245,9 @@ internal sealed class AutoCadNavigatorSource : INavigatorSource, IDisposable
     {
         var active = disposed ? null : documents.MdiActiveDocument;
         if (active == null || ReferenceEquals(active, closing))
-            throw new InvalidOperationException("Нет активного чертежа.");
+            throw new InvalidOperationException("没有活动图纸。");
         if (!CadHostApi.IsIdle(active))
-            throw new InvalidOperationException("Выполняется команда; завершите её и повторите выбор.");
+            throw new InvalidOperationException("正在执行命令；请完成后重新选择。");
         return active;
     }
 
@@ -281,7 +281,7 @@ internal sealed class AutoCadNavigatorSource : INavigatorSource, IDisposable
                 // An internal API of AutoCAD: without it the objects stay selected, the grips appear later.
                 highlightFailed = true;
                 System.Diagnostics.Trace.WriteLine(error, "XDATAPALETTE navigator highlight");
-                Trace(document, "Навигатор: подсветка выбора недоступна: " + error.Message);
+                Trace(document, "导航器：无法高亮显示选择集：" + error.Message);
             }
         }
 #endif

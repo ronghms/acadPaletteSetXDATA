@@ -159,36 +159,36 @@ public static class SchemaImportReport
     {
         var lines = new List<string>();
         var changes = plan.Changes;
-        lines.Add("Режим: " + (plan.Mode == SchemaImportMode.Merge ? "Объединить" : "Заменить") +
-            (plan.Current is null ? " (в чертеже нет схемы)" : ""));
+        lines.Add("模式：" + (plan.Mode == SchemaImportMode.Merge ? "合并" : "替换") +
+            (plan.Current is null ? " (图纸中没有架构)" : ""));
         foreach (var section in new[] { SchemaSection.Parameter, SchemaSection.Enum, SchemaSection.Template })
         {
             var items = changes.Where(c => c.Section == section).ToList();
-            lines.Add(SectionTitle(section) + ": добавлено " + Count(items, SchemaChangeKind.Added) +
-                ", изменено " + Count(items, SchemaChangeKind.Changed) + ", удалено " + Count(items, SchemaChangeKind.Removed));
+            lines.Add(SectionTitle(section) + ": 已添加 " + Count(items, SchemaChangeKind.Added) +
+                ", 已修改 " + Count(items, SchemaChangeKind.Changed) + ", 已删除 " + Count(items, SchemaChangeKind.Removed));
             foreach (var change in items)
                 lines.Add("  " + (change.Kind == SchemaChangeKind.Added ? "+ " : change.Kind == SchemaChangeKind.Changed ? "~ " : "- ") +
-                    change.Id + (change.TypeChanged ? " (тип " + change.OldType + " → " + change.NewType + ")" : "") + Used(usage, change.Section, change.Id));
+                    change.Id + (change.TypeChanged ? " (类型 " + change.OldType + " → " + change.NewType + ")" : "") + Used(usage, change.Section, change.Id));
         }
-        if (changes.Count == 0) lines.Add("Схема чертежа не изменится.");
+        if (changes.Count == 0) lines.Add("图纸架构不会更改。");
 
         if (plan.Conflicts.Count != 0)
         {
-            lines.Add("Конфликты типов: " + plan.Conflicts.Count.ToString(CultureInfo.InvariantCulture));
+            lines.Add("类型冲突：" + plan.Conflicts.Count.ToString(CultureInfo.InvariantCulture));
             foreach (var conflict in plan.Conflicts)
-                lines.Add("  " + conflict.Id + ": в чертеже " + (conflict.OldType ?? "(нет)") + ", в файле " + (conflict.NewType ?? "(нет)") + " — " +
-                    (plan.Mode == SchemaImportMode.Replace || conflict.Resolution == TypeConflictResolution.Replace ? "заменить" : "оставить") +
+                lines.Add("  " + conflict.Id + ": 图纸中为 " + (conflict.OldType ?? "(无)") + "，文件中为 " + (conflict.NewType ?? "(无)") + " — " +
+                    (plan.Mode == SchemaImportMode.Replace || conflict.Resolution == TypeConflictResolution.Replace ? "替换" : "保留") +
                     Used(usage, SchemaSection.Parameter, conflict.Id));
         }
 
         var removedInUse = changes.Where(c => c.Kind == SchemaChangeKind.Removed && usage != null && usage.Count(c.Section, c.Id) != 0).ToList();
         if (removedInUse.Count != 0)
         {
-            lines.Add("Удаляются из схемы, но используются объектами: " + removedInUse.Count.ToString(CultureInfo.InvariantCulture));
+            lines.Add("将从架构中删除，但仍被对象使用：" + removedInUse.Count.ToString(CultureInfo.InvariantCulture));
             foreach (var change in removedInUse)
-                lines.Add("  " + SectionTitle(change.Section, singular: true) + " " + change.Id + " — объектов: " +
+                lines.Add("  " + SectionTitle(change.Section, singular: true) + " " + change.Id + " — 对象数：" +
                     usage!.Count(change.Section, change.Id).ToString(CultureInfo.InvariantCulture));
-            lines.Add("  Значения в объектах сохраняются и показываются как «Не описаны в схеме».");
+            lines.Add("  对象中的值将保留，并显示为“未在架构中说明”。");
         }
 
         foreach (var issue in issues) lines.Add(issue.ToString());
@@ -201,13 +201,13 @@ public static class SchemaImportReport
     private static string Used(SchemaUsage? usage, SchemaSection section, string id)
     {
         var count = usage?.Count(section, id) ?? 0;
-        return count == 0 ? "" : " [используется объектами: " + count.ToString(CultureInfo.InvariantCulture) + "]";
+        return count == 0 ? "" : " [被对象使用: " + count.ToString(CultureInfo.InvariantCulture) + "]";
     }
 
     private static string SectionTitle(SchemaSection section, bool singular = false) => section switch
     {
-        SchemaSection.Parameter => singular ? "Параметр" : "Параметры",
-        SchemaSection.Enum => singular ? "Справочник" : "Справочники",
-        _ => singular ? "Шаблон" : "Шаблоны"
+        SchemaSection.Parameter => singular ? "参数" : "参数",
+        SchemaSection.Enum => singular ? "字典" : "字典",
+        _ => singular ? "模板" : "模板"
     };
 }

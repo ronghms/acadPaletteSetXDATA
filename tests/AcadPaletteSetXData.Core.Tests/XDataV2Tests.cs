@@ -102,8 +102,8 @@ public sealed class XDataV2Tests
         Assert.Equal(ObjectValueState.UnknownType, values.Find("M")!.State);
         Assert.Equal(ObjectValueState.NotInSchema, values.Find("Rows")!.State);
         Assert.Equal("X", values.Find("Rows")!.Rows!.Single().Cells.Single().Id);
-        Assert.Contains("Old: не описан в схеме", values.Warnings);
-        Assert.Contains("Значение XDATA без Id пропущено.", values.Warnings);
+        Assert.Contains("Old: 未在架构中说明", values.Warnings);
+        Assert.Contains("无 Id 的 XDATA 值已跳过。", values.Warnings);
 
         // Changing one value keeps every value outside the schema and the value without an Id.
         var after = Patcher().Apply(snapshot, SelectionEdit.SetParameter("S", "новое"));
@@ -127,7 +127,7 @@ public sealed class XDataV2Tests
         Assert.Throws<InvalidOperationException>(() => Patcher().Apply(newer, SelectionEdit.SetParameter("S", "y")));
 
         var damaged = V2("A", V(1000, "Materials"), V(1002, "{"), V(1002, "{"), V(1000, "Name"), V(1000, "x"));
-        Assert.Contains("Незакрытый или лишний список XDATA BobrovXDATA.", XDataV2.Read(damaged, Snapshot()).Warnings);
+        Assert.Contains("XDATA 列表未闭合或多余 BobrovXDATA.", XDataV2.Read(damaged, Snapshot()).Warnings);
         Assert.Throws<InvalidOperationException>(() => Patcher().Apply(damaged, SelectionEdit.SetParameter("S", "y")));
 
         var repeated = V2("A", V(1000, "S"), V(1000, "first"), V(1000, "s"), V(1000, "second"));
@@ -355,10 +355,10 @@ public sealed class XDataV2Tests
         Assert.Equal(2, model.Values.Count);
         Assert.Equal(2, cache.ParseCount);
         model.SelectedEntity = model.Entities[0];
-        Assert.Contains("Old: не описан в схеме", model.Diagnostics);
-        Assert.Contains("повторяется у объектов B", model.Diagnostics);
+        Assert.Contains("Old: 未在架构中说明", model.Diagnostics);
+        Assert.Contains("在对象中重复 B", model.Diagnostics);
         model.SelectedEntity = model.Entities[1];
-        Assert.Contains("совпадает с объектом A", model.Diagnostics);
+        Assert.Contains("与对象相同 A", model.Diagnostics);
         // The next selection event with unchanged objects does not parse again.
         model.Apply(snapshots.Select(Copy).ToArray(), cache: cache);
         Assert.Equal(2, cache.ParseCount);

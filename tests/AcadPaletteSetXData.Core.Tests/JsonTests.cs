@@ -88,7 +88,7 @@ public sealed class JsonTests
         var error = Assert.Throws<JsonException>(() => JsonValue.Parse(json));
         Assert.Equal(line, error.Line);
         Assert.Equal(column, error.Column);
-        Assert.Contains("строка " + line, error.Message);
+        Assert.Contains("行 " + line, error.Message);
     }
 
     [Theory]
@@ -113,7 +113,7 @@ public sealed class JsonTests
     public void RejectsDuplicateKeys()
     {
         var error = Assert.Throws<JsonException>(() => JsonValue.Parse("{\"a\": 1, \"a\": 2}"));
-        Assert.Contains("Повторяющееся поле", error.Message);
+        Assert.Contains("重复的字段", error.Message);
     }
 
     [Fact]

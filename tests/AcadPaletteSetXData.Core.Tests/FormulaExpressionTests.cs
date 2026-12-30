@@ -97,21 +97,21 @@ public sealed class FormulaExpressionTests
     public void ArithmeticOfTheIssue(string format, string expected) => Assert.Equal(expected, Text(format, Sample()));
 
     [Theory]
-    [InlineData("=@@[Voltage] > 220", "Да")]
-    [InlineData("=@@[Power] == 0", "Нет")]
-    [InlineData("=@@[Voltage] > 220 AND @@[Power] > 10", "Да")]
-    [InlineData("=@@[Power] > 100 OR @@[Reserve] > 5", "Нет")]
-    [InlineData("=@@[Power] > 10 || @@[Reserve] > 5", "Да")]
-    [InlineData("=@@[Enabled] && @@[Power] > 1", "Да")]
-    [InlineData("=NOT @@[Enabled]", "Нет")]
-    [InlineData("=!(@@[Count] >= 2)", "Нет")]
-    [InlineData("=@@[Count] != 2", "Нет")]
-    [InlineData("=@@[Name] == \"Освещение\"", "Да")]
-    [InlineData("=@@[Phase] == \"Трёхфазное\"", "Да")]
-    [InlineData("=@@[Phase:key] == \"_3\"", "Да")]
-    [InlineData("=@@[Voltage] in (220, 380)", "Да")]
+    [InlineData("=@@[Voltage] > 220", "是")]
+    [InlineData("=@@[Power] == 0", "否")]
+    [InlineData("=@@[Voltage] > 220 AND @@[Power] > 10", "是")]
+    [InlineData("=@@[Power] > 100 OR @@[Reserve] > 5", "否")]
+    [InlineData("=@@[Power] > 10 || @@[Reserve] > 5", "是")]
+    [InlineData("=@@[Enabled] && @@[Power] > 1", "是")]
+    [InlineData("=NOT @@[Enabled]", "否")]
+    [InlineData("=!(@@[Count] >= 2)", "否")]
+    [InlineData("=@@[Count] != 2", "否")]
+    [InlineData("=@@[Name] == \"Освещение\"", "是")]
+    [InlineData("=@@[Phase] == \"Трёхфазное\"", "是")]
+    [InlineData("=@@[Phase:key] == \"_3\"", "是")]
+    [InlineData("=@@[Voltage] in (220, 380)", "是")]
     [InlineData("=@@[Count] > 1 ? \"много\" : \"один\"", "много")]
-    [InlineData("=@@[Name] == \"освещение\"", "Нет")]
+    [InlineData("=@@[Name] == \"освещение\"", "否")]
     public void LogicOfTheIssue(string format, string expected) => Assert.Equal(expected, Text(format, Sample()));
 
     [Theory]
@@ -121,8 +121,8 @@ public sealed class FormulaExpressionTests
     [InlineData("=IF(\n  @@[Power] > 100,\n  \"Большая\",\n  IF(\n    @@[Power] > 10,\n    \"Средняя\",\n    \"Малая\"\n  )\n)", "Средняя")]
     [InlineData("=ifs(@@[Count] == 1, \"один\", @@[Count] == 2, \"два\", \"много\")", "два")]
     // The branch that is not selected is not evaluated: its division by zero is not an error.
-    [InlineData("=IF(@@[Count] > 100, 10 % (@@[Count] - 2), \"нет\")", "нет")]
-    [InlineData("=IF(@@[Count] == 2, \"да\", @@[Text] * 2)", "да")]
+    [InlineData("=IF(@@[Count] > 100, 10 % (@@[Count] - 2), \"否\")", "否")]
+    [InlineData("=IF(@@[Count] == 2, \"是\", @@[Text] * 2)", "是")]
     public void ConditionsOfTheIssue(string format, string expected) => Assert.Equal(expected, Text(format, Sample()));
 
     [Theory]
@@ -132,11 +132,11 @@ public sealed class FormulaExpressionTests
     [InlineData("=\"Мощность: \" & @@[Power] & \" кВт\"", "Мощность: 12,50 кВт")]
     [InlineData("=@@[Name] & \" / \" & @@[Group]", "Освещение / 3")]
     [InlineData("=@@[Power]", "12,50")]
-    [InlineData("=@@[Enabled] & \"; \" & @@[Phase] & \"; \" & @@[Phase:key]", "Да; Трёхфазное; _3")]
+    [InlineData("=@@[Enabled] & \"; \" & @@[Phase] & \"; \" & @@[Phase:key]", "是; Трёхфазное; _3")]
     // & binds weaker than arithmetic and stronger than comparisons, as in Excel.
     [InlineData("=\"Σ=\" & @@[Power] * 2 & \" кВт\"", "Σ=25 кВт")]
     [InlineData("=\"Σ=\" & (@@[Power] + @@[Reserve]) & \" кВт\"", "Σ=13 кВт")]
-    [InlineData("=@@[Number] & @@[Group] == \"13\"", "Да")]
+    [InlineData("=@@[Number] & @@[Group] == \"13\"", "是")]
     [InlineData("=IF(@@[Enabled] && @@[Count] > 1, \"QF\" & @@[Count], \"-\")", "QF2")]
     [InlineData("=\"a&b\" & 'c\"&\"d' & \"e\\\"&\"", "a&bc\"&\"de\"&")]
     [InlineData("=\"Текст @@[Power]\"", "Текст @@[Power]")]
@@ -172,7 +172,7 @@ public sealed class FormulaExpressionTests
         var values = Sample();
         Assert.Equal("ЩУ1.3", Text("ЩУ@@[Number].@@[Group]", values));
         Assert.Equal("P=12,50 кВт", Text("P=@@[Power] кВт", values));
-        Assert.Equal("@@1 Да Трёхфазное _3 2", Text("@@@@@@[Number] @@[Enabled] @@[Phase] @@[Phase:key] @@[Count]", values));
+        Assert.Equal("@@1 是 Трёхфазное _3 2", Text("@@@@@@[Number] @@[Enabled] @@[Phase] @@[Phase:key] @@[Count]", values));
         // An expression is only a format that starts with =; \= at the start is the text =.
         Assert.Equal("Σ = @@[Power] * 2", Text("Σ = @@[Power] * 2", values).Replace("12,50", "@@[Power]"));
         Assert.Equal("=12,50 * 2", Text("\\=@@[Power] * 2", values));
@@ -211,7 +211,7 @@ public sealed class FormulaExpressionTests
         Assert.Equal(new[] { "Total", "Sum" }, calculation.SetValue("Reserve", 1.25).Select(result => result.Id));
         Assert.Equal("13,75", calculation.Text("Total"));
         Assert.Equal("14,75", calculation.Text("Sum"));
-        Assert.Throws<ArgumentException>(() => calculation.SetValue("F", "вручную"));
+        Assert.Throws<ArgumentException>(() => calculation.SetValue("F", "手动"));
 
         // Missing values: the parameter default (Power 0), otherwise null — arithmetic with null is empty.
         var empty = Calculate(V2("B"), snapshot);
@@ -219,37 +219,37 @@ public sealed class FormulaExpressionTests
         Assert.Equal("0", Text("=@@[Power] * 2", V2("C")));
         // A missing value alone is empty, as in the string mode; in a comparison it is not equal to a value.
         Assert.Equal("", Text("=@@[Enabled]", V2("C")));
-        Assert.Equal("Нет", Text("=@@[Enabled] == true", V2("C")));
+        Assert.Equal("否", Text("=@@[Enabled] == true", V2("C")));
         Assert.Equal("Однофазное", Text("=@@[Phase]", V2("C")));
     }
 
     [Fact]
     public void TextErrorsAreFormulaErrors()
     {
-        Assert.Equal("неизвестная ссылка @@[Missing]", Error("=@@[Missing] + 1", Sample()));
-        AssertFormulaError("=@@[Rows] & \"!\"", "таблица Rows не подставляется в @@[Rows]");
-        AssertFormulaError("=@@[Power:key]", "@@[Power:key]: модификатор :key применим только к Enum");
-        AssertFormulaError("=Power * 2", "неизвестное имя Power");
-        AssertFormulaError("=[Power] * 2", "неизвестное имя Power");
-        AssertFormulaError("=FOO(1)", "неизвестная функция FOO");
-        AssertFormulaError("=EscapeLike(\"a\")", "неизвестная функция EscapeLike");
-        AssertFormulaError("=1 +", "ошибка синтаксиса выражения");
-        AssertFormulaError("=", "пустая формула");
-        AssertFormulaError("=\"ЩУ", "незакрытая строка в позиции 1");
-        AssertFormulaError("=(1 + 2", "незакрытая скобка");
-        AssertFormulaError("=1 + 2)", "лишняя закрывающая скобка в позиции 6");
-        AssertFormulaError("=@@[Power", "незакрытая ссылка @@[ в позиции 1");
-        AssertFormulaError("=@@[Phase:caption]", "недопустимая ссылка @@[Phase:caption]");
-        AssertFormulaError("=@Power", "недопустимый символ @ в позиции 1");
-        AssertFormulaError("=& \"a\"", "нет значения слева от &");
-        AssertFormulaError("=\"a\" & ", "нет значения справа от &");
-        AssertFormulaError("=" + new string('(', 101) + "1" + new string(')', 101), "формула слишком сложная");
-        AssertFormulaError("=1" + string.Concat(Enumerable.Repeat(" + 1", 150)), "формула слишком сложная");
-        AssertFormulaError("=\"" + new string('x', FormulaExpression.MaxLength) + "\"", "формула длиннее 4096 символов");
+        Assert.Equal("未知引用 @@[Missing]", Error("=@@[Missing] + 1", Sample()));
+        AssertFormulaError("=@@[Rows] & \"!\"", "表格 Rows 不能代入到 @@[Rows]");
+        AssertFormulaError("=@@[Power:key]", "@@[Power:key]: :key 修饰符仅适用于 Enum");
+        AssertFormulaError("=Power * 2", "未知名称 Power");
+        AssertFormulaError("=[Power] * 2", "未知名称 Power");
+        AssertFormulaError("=FOO(1)", "未知函数 FOO");
+        AssertFormulaError("=EscapeLike(\"a\")", "未知函数 EscapeLike");
+        AssertFormulaError("=1 +", "表达式语法错误");
+        AssertFormulaError("=", "= 之后公式为空");
+        AssertFormulaError("=\"ЩУ", "字符串未闭合，位置 1");
+        AssertFormulaError("=(1 + 2", "括号未闭合");
+        AssertFormulaError("=1 + 2)", "多余右括号，位置 6");
+        AssertFormulaError("=@@[Power", "@@[ 引用未闭合，位置 1");
+        AssertFormulaError("=@@[Phase:caption]", "无效引用 @@[Phase:caption]");
+        AssertFormulaError("=@Power", "无效字符 @，位置 1");
+        AssertFormulaError("=& \"a\"", "& 左侧缺少值");
+        AssertFormulaError("=\"a\" & ", "& 右侧缺少值");
+        AssertFormulaError("=" + new string('(', 101) + "1" + new string(')', 101), "公式过于复杂");
+        AssertFormulaError("=1" + string.Concat(Enumerable.Repeat(" + 1", 150)), "公式过于复杂");
+        AssertFormulaError("=\"" + new string('x', FormulaExpression.MaxLength) + "\"", "公式长度超过 4096 个字符");
         // A formula over an erroneous one is an error as well.
         var snapshot = Snapshot("=@@[Missing]", ("Next", "=@@[F] & \"!\""));
         var next = Calculate(Sample(), snapshot).Find("Next")!;
-        Assert.Equal("зависит от ошибочного параметра F", next.EvaluationError);
+        Assert.Equal("依赖于错误的参数 F", next.EvaluationError);
         Assert.Equal(FormulaExpression.ErrorText, next.Text);
     }
 
@@ -258,8 +258,8 @@ public sealed class FormulaExpressionTests
     {
         var snapshot = Snapshot("=@@[B] + 1", ("B", "=@@[F] * 2"), ("C", "=\"@@[C]\" & 1"), ("D", "=@@[D]"));
         Assert.True(snapshot.Formulas.Find("F")!.InCycle);
-        Assert.Contains("циклическая ссылка: F → B → F", snapshot.Formulas.Find("F")!.Errors);
-        Assert.Contains("циклическая ссылка: D → D", snapshot.Formulas.Find("D")!.Errors);
+        Assert.Contains("循环引用：F → B → F", snapshot.Formulas.Find("F")!.Errors);
+        Assert.Contains("循环引用：D → D", snapshot.Formulas.Find("D")!.Errors);
         // A self reference inside a string literal is not a cycle.
         Assert.False(snapshot.Formulas.Find("C")!.IsError);
         var calculation = Calculate(Sample(), snapshot);
@@ -280,12 +280,12 @@ public sealed class FormulaExpressionTests
         var result = calculation.Find("F")!;
         Assert.True(result.IsError);
         Assert.False(result.Formula.IsError);
-        Assert.Equal("деление на ноль", result.Error);
+        Assert.Equal("除以零", result.Error);
         Assert.Equal(FormulaExpression.ErrorText, result.Text);
-        Assert.Equal("зависит от ошибочного параметра F", calculation.Find("Next")!.Error);
-        Assert.Equal("зависит от ошибочного параметра F", calculation.Find("Legacy")!.Error);
+        Assert.Equal("依赖于错误的参数 F", calculation.Find("Next")!.Error);
+        Assert.Equal("依赖于错误的参数 F", calculation.Find("Legacy")!.Error);
         Assert.Equal("0", calculation.Text("Ok"));
-        Assert.Contains("F = «#ОШИБКА» !", calculation.Describe());
+        Assert.Contains("F = “#错误” !", calculation.Describe());
 
         // The value changes, the error goes away.
         calculation.SetValue("Count", 3);
@@ -294,15 +294,15 @@ public sealed class FormulaExpressionTests
         Assert.Equal("1 шт", calculation.Text("Next"));
         Assert.Equal("<1>", calculation.Text("Legacy"));
 
-        Assert.Contains("деление на ноль", Error("=1 / 0", Sample()));
-        Assert.Contains("деление на ноль", Error("=@@[Power] / (@@[Count] - 2)", Sample()));
-        Assert.Contains("значение не является числом", Error("=@@[Text] * 2", Sample()));
-        Assert.Contains("переполнение", Error("=2147483647 + @@[Count]", Sample()));
-        Assert.Contains("TAN(90°) не определён", Error("=TAN(90)", Sample()));
-        Assert.Contains("значение не является числом", Error("=SQRT(\"x\")", Sample()));
-        Assert.Contains("ожидается аргументов", Error("=SIN(1, 2)", Sample()));
+        Assert.Contains("除以零", Error("=1 / 0", Sample()));
+        Assert.Contains("除以零", Error("=@@[Power] / (@@[Count] - 2)", Sample()));
+        Assert.Contains("值不是数字", Error("=@@[Text] * 2", Sample()));
+        Assert.Contains("溢出", Error("=2147483647 + @@[Count]", Sample()));
+        Assert.Contains("TAN(90°）未定义", Error("=TAN(90)", Sample()));
+        Assert.Contains("值不是数字", Error("=SQRT(\"x\")", Sample()));
+        Assert.Contains("参数数量应为", Error("=SIN(1, 2)", Sample()));
         // An Enum is its caption: compare it with a string or use :key.
-        Assert.Contains("значение не является числом", Error("=@@[Phase] > 220", Sample()));
+        Assert.Contains("值不是数字", Error("=@@[Phase] > 220", Sample()));
     }
 
     [Fact]
@@ -323,9 +323,9 @@ public sealed class FormulaExpressionTests
     [Fact]
     public void TheValidatorChecksFormulas()
     {
-        Assert.Contains(Validate("=1 +"), issue => issue.Code == SchemaIssueCode.InvalidFormat && issue.Message.Contains("ошибка синтаксиса"));
+        Assert.Contains(Validate("=1 +"), issue => issue.Code == SchemaIssueCode.InvalidFormat && issue.Message.Contains("表达式语法错误"));
         Assert.Contains(Validate("=@@[Missing] * 2"), issue => issue.Code == SchemaIssueCode.UnknownReference && issue.Message.Contains("@@[Missing]"));
-        Assert.Contains(Validate("=FOO(1)"), issue => issue.Code == SchemaIssueCode.InvalidFormat && issue.Message.Contains("неизвестная функция FOO"));
+        Assert.Contains(Validate("=FOO(1)"), issue => issue.Code == SchemaIssueCode.InvalidFormat && issue.Message.Contains("未知函数 FOO"));
         Assert.DoesNotContain(Validate("=\"@@[Missing]\" & @@[Power] * 2"), issue => issue.Severity == SchemaIssueSeverity.Error);
         Assert.DoesNotContain(Validate("=IF(@@[Voltage] > 220, \"Высокое\", \"Норма\")"), issue => issue.Severity == SchemaIssueSeverity.Error);
     }

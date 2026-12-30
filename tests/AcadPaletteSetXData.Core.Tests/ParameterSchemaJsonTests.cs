@@ -119,22 +119,22 @@ public sealed class ParameterSchemaJsonTests
     }
 
     [Theory]
-    [InlineData("{ 'format': 5, 'version': 1 }", "Схема", "format", "ожидается строка")]
-    [InlineData("{ 'format': 'BobrovXDATA.schema', 'version': 1.5 }", "Схема", "version", "ожидается целое число")]
-    [InlineData("{ 'version': 1, 'parameters': {} }", "Схема", "parameters", "ожидается массив")]
-    [InlineData("{ 'version': 1, 'parameters': [ 'P' ] }", "Схема", "parameters", "ожидается массив объектов")]
-    [InlineData("{ 'parameters': [ { 'id': 'P', 'caption': 7 } ] }", "Параметр P", "caption", "ожидается строка")]
-    [InlineData("{ 'parameters': [ { 'id': 5 } ] }", "Параметр #1", "id", "ожидается строка")]
-    [InlineData("{ 'parameters': [ { 'id': 'P', 'persist': 'yes' } ] }", "Параметр P", "persist", "ожидается true или false")]
-    [InlineData("{ 'parameters': [ { 'id': 'P', 'columns': [ 1 ] } ] }", "Параметр P", "columns", "ожидается массив строк")]
-    [InlineData("{ 'parameters': [ { 'id': 'P', 'editor': [] } ] }", "Параметр P", "editor", "ожидается объект")]
-    [InlineData("{ 'parameters': [ { 'id': 'P', 'editor': { 'min': '0' } } ] }", "Параметр P", "editor.min", "ожидается число")]
-    [InlineData("{ 'parameters': [ { 'id': 'P', 'editor': { 'precision': 1e10 } } ] }", "Параметр P", "editor.precision", "ожидается целое число")]
-    [InlineData("{ 'enums': [ { 'id': 'L', 'items': [ { 'key': true } ] } ] }", "Справочник L / элемент #1", "key", "ожидается строка")]
-    [InlineData("{ 'enums': [ { 'id': 'L', 'items': 'a,b' } ] }", "Справочник L", "items", "ожидается массив")]
-    [InlineData("{ 'templates': [ { 'id': 'T', 'entityTypes': 'Line', 'parameters': [] } ] }", "Шаблон T", "entityTypes", "ожидается массив строк")]
-    [InlineData("{ 'templates': [ { 'id': 'T', 'parameters': [ 'P', 1 ] } ] }", "Шаблон T", "parameters", "ожидается массив строк или объектов")]
-    [InlineData("{ 'templates': [ { 'id': 'T', 'parameters': [ { 'id': [] } ] } ] }", "Шаблон T / параметр #1", "id", "ожидается строка")]
+    [InlineData("{ 'format': 5, 'version': 1 }", "架构", "format", "应为 行")]
+    [InlineData("{ 'format': 'BobrovXDATA.schema', 'version': 1.5 }", "架构", "version", "应为整数")]
+    [InlineData("{ 'version': 1, 'parameters': {} }", "架构", "parameters", "应为数组")]
+    [InlineData("{ 'version': 1, 'parameters': [ 'P' ] }", "架构", "parameters", "应为对象数组")]
+    [InlineData("{ 'parameters': [ { 'id': 'P', 'caption': 7 } ] }", "参数 P", "caption", "应为 行")]
+    [InlineData("{ 'parameters': [ { 'id': 5 } ] }", "参数 #1", "id", "应为 行")]
+    [InlineData("{ 'parameters': [ { 'id': 'P', 'persist': 'yes' } ] }", "参数 P", "persist", "应为 true 或 false")]
+    [InlineData("{ 'parameters': [ { 'id': 'P', 'columns': [ 1 ] } ] }", "参数 P", "columns", "应为字符串数组")]
+    [InlineData("{ 'parameters': [ { 'id': 'P', 'editor': [] } ] }", "参数 P", "editor", "应为 对象")]
+    [InlineData("{ 'parameters': [ { 'id': 'P', 'editor': { 'min': '0' } } ] }", "参数 P", "editor.min", "应为数字")]
+    [InlineData("{ 'parameters': [ { 'id': 'P', 'editor': { 'precision': 1e10 } } ] }", "参数 P", "editor.precision", "应为整数")]
+    [InlineData("{ 'enums': [ { 'id': 'L', 'items': [ { 'key': true } ] } ] }", "字典 L / 元素 #1", "key", "应为 行")]
+    [InlineData("{ 'enums': [ { 'id': 'L', 'items': 'a,b' } ] }", "字典 L", "items", "应为数组")]
+    [InlineData("{ 'templates': [ { 'id': 'T', 'entityTypes': 'Line', 'parameters': [] } ] }", "模板 T", "entityTypes", "应为字符串数组")]
+    [InlineData("{ 'templates': [ { 'id': 'T', 'parameters': [ 'P', 1 ] } ] }", "模板 T", "parameters", "应为字符串或对象数组")]
+    [InlineData("{ 'templates': [ { 'id': 'T', 'parameters': [ { 'id': [] } ] } ] }", "模板 T / 参数 #1", "id", "应为 行")]
     public void FieldOfWrongTypeIsReportedAndPreserved(string fragment, string objectPath, string field, string reason)
     {
         var source = Json(fragment);
@@ -142,7 +142,7 @@ public sealed class ParameterSchemaJsonTests
         var issue = Assert.Single(result.Issues);
         Assert.Equal((SchemaIssueCode.InvalidFieldType, SchemaIssueSeverity.Error), (issue.Code, issue.Severity));
         Assert.Equal((objectPath, field), (issue.Object, issue.Field));
-        Assert.StartsWith(reason + ";", issue.Message);
+        Assert.StartsWith(reason + "；", issue.Message);
         var written = ParameterSchemaJson.Write(result.Schema!);
         var sourceWithDefaults = WithRootDefaults(JsonValue.Parse(source));
         Assert.True(JsonValue.DeepEquals(sourceWithDefaults, JsonValue.Parse(written)), written);
@@ -152,7 +152,7 @@ public sealed class ParameterSchemaJsonTests
     public void FieldNameInWrongCaseIsWarnedAndKept()
     {
         var result = ParameterSchemaJson.Read(Json("{ 'format': 'BobrovXDATA.schema', 'version': 1, 'parameters': [ { 'Id': 'P', 'editor': { 'MaxLength': 3 } } ] }"));
-        Assert.Equal(new[] { ("Параметр #1", "Id"), ("Параметр #1", "editor.MaxLength") },
+        Assert.Equal(new[] { ("参数 #1", "Id"), ("参数 #1", "editor.MaxLength") },
             result.Issues.Select(issue => (issue.Object, issue.Field)));
         Assert.All(result.Issues, issue => Assert.Equal((SchemaIssueCode.FieldNameCase, SchemaIssueSeverity.Warning), (issue.Code, issue.Severity)));
         Assert.Null(result.Schema!.Parameters[0].Id);
@@ -161,8 +161,8 @@ public sealed class ParameterSchemaJsonTests
 
     [Theory]
     [InlineData("{ 'a': ", "InvalidJson")]
-    [InlineData("[ 1, 2 ]", "корень JSON должен быть объектом")]
-    [InlineData("{ 'a': 1, 'a': 2 }", "Повторяющееся поле")]
+    [InlineData("[ 1, 2 ]", "JSON 根必须是对象")]
+    [InlineData("{ 'a': 1, 'a': 2 }", "重复的字段")]
     public void InvalidJsonGivesNoSchema(string fragment, string reason)
     {
         var result = ParameterSchemaJson.Load(Json(fragment));
@@ -170,7 +170,7 @@ public sealed class ParameterSchemaJsonTests
         Assert.True(result.HasErrors);
         var issue = Assert.Single(result.Issues);
         Assert.Equal(SchemaIssueCode.InvalidJson, issue.Code);
-        Assert.Contains(reason == "InvalidJson" ? "строка 1" : reason, issue.Message);
+        Assert.Contains(reason == "InvalidJson" ? "行 1" : reason, issue.Message);
     }
 
     [Fact]

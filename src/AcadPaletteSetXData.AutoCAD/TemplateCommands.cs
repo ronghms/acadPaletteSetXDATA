@@ -36,40 +36,40 @@ public static class TemplateCommands
             var schema = values.Schema;
             if (schema.Schema is null)
             {
-                editor.WriteMessage("\nВ чертеже нет схемы параметров (словарь {0}); выполните VELEC_SCHEMA_IMPORT.\n", DrawingNames.NodRoot);
+                editor.WriteMessage("\n图纸中没有参数架构（字典 {0}）；请执行 VELEC_SCHEMA_IMPORT。\n", DrawingNames.NodRoot);
                 return;
             }
-            var selection = editor.GetSelection(new PromptSelectionOptions { MessageForAdding = "\nОбъекты для назначения шаблона" });
+            var selection = editor.GetSelection(new PromptSelectionOptions { MessageForAdding = "\n要指定模板的对象" });
             if (selection.Status != PromptStatus.OK) return;
             var ids = selection.Value.GetObjectIds();
             var prompt = new TemplateApply(schema, values.Get(Read(document.Database, ids)));
             if (prompt.Templates.Count == 0 && !prompt.HasTemplate)
             {
                 var types = string.Join(", ", prompt.Objects.Select(item => item.EntityType).Distinct(StringComparer.OrdinalIgnoreCase));
-                editor.WriteMessage("\nВ схеме нет шаблона для всех выбранных типов объектов ({0}).\n", types);
+                editor.WriteMessage("\n架构中没有覆盖所有选中对象类型（{0}）的模板。\n", types);
                 return;
             }
             foreach (var line in prompt.Lines()) editor.WriteMessage("\n  {0}", line);
             string? id;
             while (true)
             {
-                var answer = editor.GetString(new PromptStringOptions("\nШаблон (Id или номер" + (prompt.HasTemplate ? ", " + TemplateApply.None + " — без шаблона" : "") + ")")
+                var answer = editor.GetString(new PromptStringOptions("\n模板（Id 或编号" + (prompt.HasTemplate ? ", " + TemplateApply.None + " — 无模板" : "") + ")")
                     { AllowSpaces = false });
                 if (answer.Status != PromptStatus.OK || string.IsNullOrWhiteSpace(answer.StringResult)) return;
                 id = prompt.Parse(answer.StringResult);
                 if (id != null) break;
-                editor.WriteMessage("\nНет такого шаблона для выбранных объектов: {0}.", answer.StringResult);
+                editor.WriteMessage("\n所选对象不存在该模板：{0}。", answer.StringResult);
             }
             var changes = prompt.Changes(id);
-            if (changes == 0) { editor.WriteMessage("\nУ всех объектов уже назначен шаблон {0}; чертёж не изменён.\n", id); return; }
+            if (changes == 0) { editor.WriteMessage("\n所有对象均已指定模板 {0}；图纸未修改。\n", id); return; }
             var handles = ids.Select(item => item.Handle.ToString()).ToArray();
             // One transaction for the whole selection: an error in any object (locked layer, v1 format, a wrong type) writes nothing.
             new XDataWriter(targets => new AutoCadXDataWriteTransaction(document, targets, ids), values).WriteSelection(handles, SelectionEdit.SetTemplate(id));
             editor.WriteMessage(id.Length == 0
-                ? "\nШаблон снят у объектов: {1}; значения сохранены. Отмена — одной командой U.\n"
-                : "\nШаблон {0} назначен объектам: {1}. Отмена — одной командой U.\n", id, changes);
+                ? "\n已取消 {1} 个对象的模板；值已保留。输入 U 可一次撤销。\n"
+                : "\n已将模板 {0} 指定给 {1} 个对象。输入 U 可一次撤销。\n", id, changes);
         }
-        catch (System.Exception error) { editor.WriteMessage("\nШаблон не назначен: {0}\n", error.Message); }
+        catch (System.Exception error) { editor.WriteMessage("\n模板未指定：{0}\n", error.Message); }
     }
 
     /// <summary>Detached snapshots of the chosen objects, as the palette reads them.</summary>

@@ -118,9 +118,9 @@ public sealed class GroupEditingV2Tests
             Assert.Equal("380 В", Row(grid, "Voltage").Value);
             Assert.False(grid.HasError); // A successful write clears the input error.
             voltage = Row(grid, "Voltage");
-            voltage.EditText = "110 В";
+            voltage.EditText = "110 在";
             Assert.False(grid.Commit(voltage));
-            Assert.Contains("нет в списке", grid.Message);
+            Assert.Contains("不在列表中", grid.Message);
             Assert.Equal(2, drawing.Commits);
         }
     }
@@ -191,7 +191,7 @@ public sealed class GroupEditingV2Tests
             key = TableRow(grid, "ПС70").Children.Single(cell => cell.Column == "Mat_Mark");
             key.EditText = "СВ110-5";
             Assert.False(grid.Commit(key));
-            Assert.Contains("уже есть", grid.Message);
+            Assert.Contains("已存在", grid.Message);
 
             // × removes the row from every object.
             Assert.True(grid.DeleteRow(TableRow(grid, "СВ110-5")));
@@ -331,7 +331,7 @@ public sealed class GroupEditingV2Tests
             Assert.True(grid.Commit(name));
             Assert.Equal(ObjectCalculation.Various, Row(grid, "NMO_Name").Value);
             Assert.False(Row(grid, "NMO_Name").IsMixed);
-            Assert.Equal(new object[] { "Разное", "Разное" }, drawing.Stored("NMO_Name"));
+            Assert.Equal(new object[] { "混合", "混合" }, drawing.Stored("NMO_Name"));
 
             var power = Row(grid, "Power");
             power.EditText = " ";
@@ -420,7 +420,7 @@ public sealed class GroupEditingV2Tests
         using (controller)
         {
             Assert.False(mixed.CanEdit);
-            Assert.Contains("только чтение", mixed.Message);
+            Assert.Contains("只读", mixed.Message);
             Assert.False(mixed.AddParameter("Poles"));
         }
     }

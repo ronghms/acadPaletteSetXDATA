@@ -48,14 +48,14 @@ public sealed class NavigatorTests
     }
 
     [Theory]
-    [InlineData("", "выражение дерева пустое")]
-    [InlineData("   ", "выражение дерева пустое")]
-    [InlineData("+A||+B", "уровень 2 пустой")]
-    [InlineData("+A|B", "уровень 2 «B»: нужен префикс")]
-    [InlineData("+A B", "уровень 1 «+A B»")]
-    [InlineData("+@@[A", "уровень 1")]
-    [InlineData("+=@@[A] +", "уровень 1")]
-    [InlineData("+@@ text", "уровень 1")]
+    [InlineData("", "树表达式为空")]
+    [InlineData("   ", "树表达式为空")]
+    [InlineData("+A||+B", "层级 2 为空")]
+    [InlineData("+A|B", "层级 2 “B”：需要前缀")]
+    [InlineData("+A B", "层级 1 “+A B”")]
+    [InlineData("+@@[A", "层级 1")]
+    [InlineData("+=@@[A] +", "层级 1")]
+    [InlineData("+@@ text", "层级 1")]
     public void ReportsErrorsOfTheExpression(string text, string error)
     {
         var expression = NavigatorTreeExpression.Parse(text);
@@ -85,7 +85,7 @@ public sealed class NavigatorTests
         Assert.Equal("1.23", Value(target, "Power").Text);             // Double with Editor.Precision = 2
         Assert.Equal("Фаза B", Value(target, "Phase").Text);           // Enum caption
         Assert.Equal("B", Value(target, "@@[Phase:key]").Text);         // Enum key
-        Assert.Equal("Да", Value(target, "Reserve").Text);             // Boolean
+        Assert.Equal("是", Value(target, "Reserve").Text);             // Boolean
         Assert.StartsWith("0.617", Value(target, "PowerPerUnit").Text);
         Assert.Equal("ЩР-1 (1.23 кВт)", Value(target, "@@[NMO_BaseName]-@@[NMO_Suffix] (@@[Power] кВт)").Text);
         Assert.Equal("2.47", Value(target, "=ROUND(@@[Power] * @@[Count], 2)").Text);
@@ -150,15 +150,15 @@ public sealed class NavigatorTests
         Assert.Equal(new[]
         {
             "ВРУ (1)", "  1 (1)", "    Line",
-            "ЩР (4)", "  2 (2)", "    Line (2)", "      Line", "      Line", "  10 (1)", "    Line", "  Не задано (1)", "    Line",
-            "Не задано (1)", "  Не задано (1)", "    Line"
+            "ЩР (4)", "  2 (2)", "    Line (2)", "      Line", "      Line", "  10 (1)", "    Line", "  未设置 (1)", "    Line",
+            "未设置 (1)", "  未设置 (1)", "    Line"
         }, Lines(tree));
         var auto = tree.Nodes.Single(node => node.Kind == NavigatorNodeKind.AutoGroup);
         Assert.Equal(new[] { "10", "12" }, auto.Children.Select(node => node.Handle));
         Assert.All(tree.Nodes.Where(node => node.IsGroup), node => Assert.Null(node.Handle)); // groups are not objects
         Assert.All(tree.Leaves, node => Assert.NotNull(node.Handle));
         Assert.Equal("/g:ЩР/g:2/g:Line/o:12", tree.Leaves.Single(node => node.Handle == "12").Key);
-        Assert.True(tree.Nodes.Single(node => node.Key == "/g:Не задано").IsEmptyValue);
+        Assert.True(tree.Nodes.Single(node => node.Key == "/g:未设置").IsEmptyValue);
     }
 
     [Fact]
@@ -209,14 +209,14 @@ public sealed class NavigatorTests
             Device("42", Pair("NMO_BaseName", "Щ2"), Pair("NMO_Suffix", "a"), Pair("Power", 2.0)),
             Device("43", Pair("Power", 5.0)));
         var tree = NavigatorTreeBuilder.Build(objects, NavigatorTreeExpression.Parse("+NMO_BaseName|+@@[NMO_Name]"));
-        Assert.Equal(new[] { "Щ2 (2)", "  Щ2", "  Щ2a", "Щ10 (1)", "  Щ10", "Не задано (1)", "  Line" }, Lines(tree));
+        Assert.Equal(new[] { "Щ2 (2)", "  Щ2", "  Щ2a", "Щ10 (1)", "  Щ10", "未设置 (1)", "  Line" }, Lines(tree));
 
         tree.Sort(null, true);
-        Assert.Equal(new[] { "Щ10 (1)", "  Щ10", "Щ2 (2)", "  Щ2a", "  Щ2", "Не задано (1)", "  Line" }, Lines(tree));
+        Assert.Equal(new[] { "Щ10 (1)", "  Щ10", "Щ2 (2)", "  Щ2a", "  Щ2", "未设置 (1)", "  Line" }, Lines(tree));
 
         var power = NavigatorValueSource.Parse("Power");
         tree.Sort(node => node.Object!.Value(power).Text, true);
-        Assert.Equal(new[] { "Щ2 (2)", "  Щ2", "  Щ2a", "Щ10 (1)", "  Щ10", "Не задано (1)", "  Line" }, Lines(tree));
+        Assert.Equal(new[] { "Щ2 (2)", "  Щ2", "  Щ2a", "Щ10 (1)", "  Щ10", "未设置 (1)", "  Line" }, Lines(tree));
 
         Assert.True(NaturalComparer.Instance.Compare("A2", "A10") < 0);
         Assert.True(NaturalComparer.Instance.Compare("a", "B") < 0);
@@ -263,11 +263,11 @@ public sealed class NavigatorTests
     }
 
     [Theory]
-    [InlineData("{", "некорректный JSON")]
-    [InlineData("[]", "объектом JSON")]
+    [InlineData("{", "JSON 格式错误")]
+    [InlineData("[]", "JSON 对象")]
     [InlineData("{\"id\":\"a\",\"name\":\"A\",\"tree\":{\"expression\":\"+A\"}}", "version")]
     [InlineData("{\"version\":1,\"id\":\"a\",\"name\":\"A\"}", "tree")]
-    [InlineData("{\"version\":1,\"id\":\"a\",\"name\":\"A\",\"tree\":{\"expression\":\"+A\"},\"columns\":{}}", "массивом")]
+    [InlineData("{\"version\":1,\"id\":\"a\",\"name\":\"A\",\"tree\":{\"expression\":\"+A\"},\"columns\":{}}", "数组")]
     [InlineData("{\"version\":1,\"id\":\"a\",\"name\":\"A\",\"tree\":{\"expression\":\"+A\"},\"columns\":[{\"id\":\"c\",\"value\":\"A\",\"width\":\"x\"}]}", "width")]
     public void BrokenProfilesAreRejectedWithTheReason(string text, string reason)
     {
@@ -284,13 +284,13 @@ public sealed class NavigatorTests
             new NavigatorColumn("c", "", "not an id", 5)
         }) { Version = 2 };
         var errors = profile.Validate().Errors;
-        Assert.Contains(errors, error => error.Contains("версия"));
+        Assert.Contains(errors, error => error.Contains("版本"));
         Assert.Contains(errors, error => error.StartsWith("id"));
-        Assert.Contains(errors, error => error.Contains("имя профиля"));
-        Assert.Contains(errors, error => error.StartsWith("дерево: уровень 2"));
-        Assert.Contains(errors, error => error.Contains("id повторяется"));
-        Assert.Contains(errors, error => error.Contains("заголовок не задан"));
-        Assert.Contains(errors, error => error.Contains("ширина"));
+        Assert.Contains(errors, error => error.Contains("名称 配置"));
+        Assert.Contains(errors, error => error.StartsWith("树: 层级 2"));
+        Assert.Contains(errors, error => error.Contains("id 重复"));
+        Assert.Contains(errors, error => error.Contains("标题 未设置"));
+        Assert.Contains(errors, error => error.Contains("宽度"));
         Assert.Contains(errors, error => error.Contains("not an id"));
         Assert.True(NavigatorProfile.CreateDefault().Validate().IsValid);
     }
@@ -324,8 +324,8 @@ public sealed class NavigatorTests
         File.WriteAllText(store.ProfilePath("other"), new NavigatorProfile("mismatch", "M", "+A").ToJson());
         var files = store.LoadProfiles();
         Assert.Equal(3, files.Count);
-        Assert.Contains("некорректный JSON", files.Single(file => file.Path.EndsWith("broken.json")).Error);
-        Assert.Contains("не совпадает", files.Single(file => file.Path.EndsWith("other.json")).Error);
+        Assert.Contains("JSON 格式错误", files.Single(file => file.Path.EndsWith("broken.json")).Error);
+        Assert.Contains("不一致", files.Single(file => file.Path.EndsWith("other.json")).Error);
         Assert.NotNull(files.Single(file => file.Path.EndsWith("electrical.json")).Profile);
         Assert.Equal("{ broken", File.ReadAllText(store.ProfilePath("broken")));
 
@@ -364,7 +364,7 @@ public sealed class NavigatorTests
         var palette = new PaletteViewModel();
         var source = new FakeSource(Cache(), Device("60", Pair("NMO_BaseName", "A"), Pair("NMO_Suffix", "1")));
         palette.Navigator.Source = source;
-        Assert.Equal("Навигатор", palette.Tabs[3].Header);
+        Assert.Equal("导航器", palette.Tabs[3].Header);
         Assert.Same(palette.Navigator, palette.Tabs[3].Content);
         Assert.Equal(0, source.Reads);
 
@@ -446,7 +446,7 @@ public sealed class NavigatorTests
         model.SelectedRow = null;
         model.SelectedRow = model.Rows[1];
         Assert.Contains("80", model.Message);
-        Assert.Contains(model.Diagnostics, line => line.Contains("не найден"));
+        Assert.Contains(model.Diagnostics, line => line.Contains("未找到"));
 
         // The message about the selection is gone after «Обновить» and after a selection that succeeded...
         source.Erased.Clear();
@@ -512,20 +512,20 @@ public sealed class NavigatorTests
         source.Erased.Add("91");
         model.SelectGroupCommand.Execute(model.Rows[0]);
         Assert.Equal(new[] { "90", "92" }, source.SelectedGroups[3]);
-        Assert.Contains("2 из 3", model.Message);
-        Assert.Contains("«A»", model.Message);
+        Assert.Contains("2 从 3", model.Message);
+        Assert.Contains("“A”", model.Message);
         model.Refresh();
         Assert.Null(model.Message);
 
         source.Erased.Add("93");
         model.SelectGroupCommand.Execute(model.Rows.First(row => row.Caption == "B (1)"));
         Assert.Equal(4, source.SelectedGroups.Count); // nothing is passed to AutoCAD
-        Assert.Contains("не найдены", model.Message);
+        Assert.Contains("在图纸中未找到", model.Message);
 
         source.Fail = true;
         source.Erased.Clear();
         Assert.Null(Record.Exception(() => model.SelectGroupCommand.Execute(model.Rows[0])));
-        Assert.Contains("не выбраны: нет доступа", model.Message);
+        Assert.Contains("未选择: нет доступа", model.Message);
     }
 
     [Fact]
@@ -595,7 +595,7 @@ public sealed class NavigatorTests
         File.WriteAllText(store.ProfilePath("by-phase"), "{ broken");
         model.SelectedProfile = model.Profiles.Single(profile => profile.Id == "by-phase");
         Assert.Equal("electrical", model.Profile!.Id);
-        Assert.Contains("не применён", model.Message);
+        Assert.Contains("未应用", model.Message);
         Assert.Equal("electrical", model.SelectedProfile!.Id);
     }
 
@@ -695,10 +695,10 @@ public sealed class NavigatorTests
             editor.Name = "Фазы";
             editor.Expression = "+Phase|";
             Assert.False(editor.IsValid);
-            Assert.Contains(editor.Errors, error => error.Contains("уровень 2 пустой"));
+            Assert.Contains(editor.Errors, error => error.Contains("层级 2 为空"));
             editor.Expression = "+Phase|-x";
             Assert.True(editor.IsValid);
-            Assert.Contains("2. x — отключено: имя объекта — тип", editor.ExpressionInfo);
+            Assert.Contains("2. x — 已排除：对象名称 — 类型", editor.ExpressionInfo);
             editor.AddColumn();
             editor.SelectedColumn!.Value = "not an id";
             Assert.False(editor.IsValid);
@@ -811,14 +811,14 @@ public sealed class NavigatorTests
         var model = new NavigatorViewModel(store);
         model.EnsureLoaded();
         model.Columns[0].Width = 222;
-        var backup = new NavigatorProfile("ELECTRICAL", "Копия профиля", "+Phase");
+        var backup = new NavigatorProfile("ELECTRICAL", "副本 配置", "+Phase");
         var importPath = Path.Combine(folder.Path, "backup.json");
         File.WriteAllText(importPath, backup.ToJson());
 
         var confirmed = false;
         model.Confirm = question =>
         {
-            Assert.Contains("Несохранённые изменения", question);
+            Assert.Contains("未保存的配置更改", question);
             return confirmed;
         };
         Assert.False(model.ImportProfile(importPath));
@@ -856,7 +856,7 @@ public sealed class NavigatorTests
             return false;
         };
         Assert.False(model.ImportProfile(importPath));
-        Assert.Contains("не импортирован", model.Message);
+        Assert.Contains("配置未导入", model.Message);
         Assert.Equal("new file from another process", File.ReadAllText(store.ProfilePath("backup")));
         Assert.Empty(Directory.GetFiles(store.ProfilesDirectory, "*.tmp"));
         Assert.True(model.IsDirty);
@@ -928,12 +928,12 @@ public sealed class NavigatorTests
         source.Set();
         source.RaiseChanged();
         Assert.Empty(model.Rows);
-        Assert.Equal("Нет активного чертежа", model.Status);
+        Assert.Equal("没有活动图纸", model.Status);
 
         var failing = new FakeSource(cache) { Fail = true };
         model.Source = failing;
         Assert.Empty(model.Rows);
-        Assert.Contains(model.Diagnostics, line => line.Contains("Чертёж не прочитан"));
+        Assert.Contains(model.Diagnostics, line => line.Contains("图纸未读取：нет доступа"));
         model.Shutdown();
         Assert.Null(model.Source);
     }
@@ -955,18 +955,18 @@ public sealed class NavigatorTests
             Device("N4", Pair("NMO_BaseName", "ВРУ"), Pair("NMO_Suffix", "1"), Pair("Power", 12.5), Pair("Phase", "A")),
             Device("N5", Pair("Power", 0.5), Pair("Count", 0)),
             Device("N6", Pair("NMO_BaseName", "Лампа"), Pair("Power", 0.1), Pair("Count", 2), Pair("Phase", "B")));
-        source.Types["N1"] = "Блок «Щит»";
+        source.Types["N1"] = "Блок “Щит”";
         var model = new NavigatorViewModel(new NavigatorProfileStore(folder.Path)) { Source = source };
         model.IsShown = true;
 
         Assert.Equal("electrical", model.Profile!.Id);
         Assert.Equal(new[] { "ВРУ (1)", "Лампа (1)", "ЩР (3)", "Не задано (1)" }, Captions(model));
-        Assert.Equal("Объектов: 6 · групп: 9", model.Status);
+        Assert.Equal("对象：6 · 个组: 9", model.Status);
         Assert.Equal(" ▲", model.TreeSortGlyph);
         Assert.Equal(new[] { "name", "base", "suffix", "power", "phase" }, model.VisibleColumns.Select(column => column.Id));
         model.ExpandAllCommand.Execute(null);
         var leaf = model.Rows.Single(row => row.Node.Handle == "N1");
-        Assert.Equal("Блок «Щит»", leaf.Caption);
+        Assert.Equal("Блок “Щит”", leaf.Caption);
         Assert.Equal(2, leaf.Depth);
         Assert.Equal(6, model.Rows.Count(row => row.IsLeaf));
         var power = model.Columns.Single(column => column.Id == "power");

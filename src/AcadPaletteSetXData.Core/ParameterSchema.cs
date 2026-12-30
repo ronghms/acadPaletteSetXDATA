@@ -13,7 +13,7 @@ public sealed class ParameterSchema : SchemaElement
 {
     public const string FormatName = "BobrovXDATA.schema";
     public const int CurrentVersion = 1;
-    public const string DefaultGroup = "Общие";
+    public const string DefaultGroup = "常规";
     /// <summary>System keys of XDATA v2 (TZXDATA 6.1) that a parameter cannot use.</summary>
     public static readonly IReadOnlyList<string> ReservedIds = new[] { "DEVICE_ID", "TEMPLATE", "FMT" };
 

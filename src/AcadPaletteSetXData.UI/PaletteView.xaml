@@ -22,11 +22,11 @@
             <DataTemplate x:Key="{DataTemplateKey {x:Static ui:ViewModelTypes.Selection}}">
                 <Grid Margin="6">
                     <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-                    <TextBlock Text="Расширенные данные" FontWeight="SemiBold" Margin="0,4,0,8" />
+                    <TextBlock Text="扩展数据" FontWeight="SemiBold" Margin="0,4,0,8" />
                     <!-- The object of the tree; the list above the panel groups the selection (issue #41). -->
                     <ComboBox x:Name="SelectedEntityField" Grid.Row="1" Margin="0,0,0,8" ItemsSource="{Binding Entities}" DisplayMemberPath="DisplayName"
                               SelectedItem="{Binding SelectedEntity, Mode=TwoWay}" IsEnabled="{Binding HasSelection}"
-                              AutomationProperties.Name="Объект для просмотра дерева XDATA" ToolTip="Выбор объекта меняет только дерево XDATA. Вкладка «Свойства» показывает всё выделение.">
+                              AutomationProperties.Name="Объект для просмотра дерева XDATA" ToolTip="选择对象仅改变 XDATA 树；“特性”选项卡显示整个选择集。">
                         <ComboBox.Style><Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
                             <Setter Property="Visibility" Value="Visible" />
                             <Style.Triggers><DataTrigger Binding="{Binding Entities.Count}" Value="0">
@@ -119,8 +119,8 @@
                           SelectedItem="{Binding Selection.SelectedGroup, Mode=TwoWay}"
                           IsEnabled="{Binding HasItems, RelativeSource={RelativeSource Self}}"
                           AutomationProperties.Name="Группа выделенных объектов"
-                          ToolTip="Объекты выделения по SYSTEMTYPE или по типу объекта AutoCAD; кнопки * и − работают с выбранной группой." />
-                <TextBlock x:Name="SelectionPlaceholder" Text="Выберите объекты на чертеже"
+                          ToolTip="按 SYSTEMTYPE 或 AutoCAD 对象类型分组的选择集；* 和 − 按钮作用于所选组。" />
+                <TextBlock x:Name="SelectionPlaceholder" Text="请在图纸中选择对象"
                            Foreground="{DynamicResource PaletteMuted}" VerticalAlignment="Center" Margin="6,0,25,0"
                            TextTrimming="CharacterEllipsis" IsHitTestVisible="False">
                     <TextBlock.Style>
@@ -135,10 +135,10 @@
                 </TextBlock>
                 <Button x:Name="KeepGroupButton" Grid.Column="1" Content="*" Style="{StaticResource GroupButton}"
                         Command="{Binding Selection.KeepGroupCommand}"
-                        AutomationProperties.Name="Оставить только группу" ToolTip="Оставить выделенными только объекты выбранной группы" />
+                        AutomationProperties.Name="Оставить только группу" ToolTip="仅保留所选组中的对象为选中状态" />
                 <Button x:Name="ExcludeGroupButton" Grid.Column="2" Content="−" Style="{StaticResource GroupButton}"
                         Command="{Binding Selection.ExcludeGroupCommand}"
-                        AutomationProperties.Name="Исключить группу" ToolTip="Снять выделение с объектов выбранной группы" />
+                        AutomationProperties.Name="Исключить группу" ToolTip="取消选择所选组中的对象" />
             </Grid>
             <TextBlock Text="{Binding Selection.Status}" TextWrapping="Wrap" Margin="0,4,0,0">
                 <TextBlock.Style>
@@ -190,7 +190,7 @@
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <ContentControl Content="{Binding Content}" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
-                    <TextBlock Grid.Row="1" Text="● задано, ○ по умолчанию, ƒ вычисляемое, ! ошибка" FontSize="11" TextWrapping="Wrap"
+                    <TextBlock Grid.Row="1" Text="● 已设置，○ 默认值，ƒ 计算值，! 错误" FontSize="11" TextWrapping="Wrap"
                                Foreground="{DynamicResource PaletteMuted}" Margin="6,8" />
                 </Grid>
             </DataTemplate>

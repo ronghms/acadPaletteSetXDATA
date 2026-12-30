@@ -21,12 +21,12 @@ public sealed partial class XDataPatch
         if (edit.IsV2) return ApplyV2(snapshot, edit, cached);
         var format = XDataV2.FormatOf(snapshot.XData);
         if (format == XDataFormat.V2 || format == XDataFormat.Newer)
-            throw new InvalidOperationException("XDATA " + DrawingNames.RegApp + " объекта " + snapshot.Handle + " в формате v2; поля v1 не записываются.");
+            throw new InvalidOperationException("XDATA " + DrawingNames.RegApp + " 对象 " + snapshot.Handle + " 为 v2 格式；不写入 v1 字段。");
         if (edit.Kind == SelectionEditKind.Header && !PropertyEditorViewModel.HeaderFields.Contains(edit.Field) ||
             edit.Kind == SelectionEditKind.MaterialField && !PropertyEditorViewModel.MaterialFields.Contains(edit.Field))
-            throw new ArgumentException("Неизвестное поле.", nameof(edit));
+            throw new ArgumentException("未知字段。", nameof(edit));
         var parsed = new XDataParser().Parse(snapshot);
-        if (parsed.Warnings.Count != 0) throw new InvalidOperationException("Исправьте ошибки формата перед записью: " + string.Join("; ", parsed.Warnings));
+        if (parsed.Warnings.Count != 0) throw new InvalidOperationException("写入前请修正格式错误：" + string.Join("; ", parsed.Warnings));
         var found = false;
         var data = new List<DataValue>();
         var apps = new List<List<DataValue>>();

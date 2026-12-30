@@ -78,7 +78,7 @@ internal static class AutoCadSchemaCaches
         {
             var snapshot = AutoCadSchemaNod.Read(database);
             tracked = new HashSet<ObjectId>(snapshot.TrackedIds);
-            Trace("Кэш схемы загружен: записей " + snapshot.Records.Count + ".");
+            Trace("架构缓存已加载：记录 " + snapshot.Records.Count + ".");
             return snapshot.ToResult();
         }
 
@@ -89,7 +89,7 @@ internal static class AutoCadSchemaCaches
         private void Check(DBObject item)
         {
             if (!Cache.IsLoaded) return;
-            if (tracked.Contains(item.ObjectId) || tracked.Contains(item.OwnerId)) Invalidate("изменён объект " + item.Handle);
+            if (tracked.Contains(item.ObjectId) || tracked.Contains(item.OwnerId)) Invalidate("已修改 对象 " + item.Handle);
         }
 
         private void OnCommandEnded(object? sender, CommandEventArgs args)
@@ -101,7 +101,7 @@ internal static class AutoCadSchemaCaches
         {
             if (!Cache.IsLoaded) return;
             Cache.Invalidate();
-            Trace("Кэш схемы сброшен: " + reason + ".");
+            Trace("架构缓存已清除：" + reason + ".");
         }
 
         private void Trace(string message)

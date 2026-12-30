@@ -9,8 +9,8 @@
             <ui:IndentConverter x:Key="Indent" />
             <BooleanToVisibilityConverter x:Key="Visible" />
             <ContextMenu x:Key="PropertyMenu" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                <MenuItem Header="Скопировать ID параметра" Tag="{Binding Id}" Click="OnCopyPropertyText" />
-                <MenuItem Header="Скопировать значение параметра" Tag="{Binding Value}" Click="OnCopyPropertyText">
+                <MenuItem Header="复制参数 Id" Tag="{Binding Id}" Click="OnCopyPropertyText" />
+                <MenuItem Header="复制参数值" Tag="{Binding Value}" Click="OnCopyPropertyText">
                     <MenuItem.Style>
                         <Style TargetType="MenuItem">
                             <Style.Triggers>
@@ -65,7 +65,7 @@
                         <Setter Property="FontWeight" Value="SemiBold" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding IsCaptionMixed}" Value="True">
-                        <Setter Property="Text" Value="Разное" />
+                        <Setter Property="Text" Value="混合" />
                         <Setter Property="FontStyle" Value="Italic" />
                         <Setter Property="Foreground" Value="{DynamicResource PaletteMuted}" />
                     </DataTrigger>
@@ -190,7 +190,7 @@
                 <Setter Property="Foreground" Value="{DynamicResource PaletteMuted}" />
                 <Style.Triggers>
                     <DataTrigger Binding="{Binding IsNoteMixed}" Value="True">
-                        <Setter Property="Text" Value="Разное" />
+                        <Setter Property="Text" Value="混合" />
                         <Setter Property="FontStyle" Value="Italic" />
                     </DataTrigger>
                     <DataTrigger Binding="{Binding IsError}" Value="True"><Setter Property="Foreground" Value="{DynamicResource PaletteError}" /></DataTrigger>
@@ -265,25 +265,25 @@
                 <Button.ContextMenu><ContextMenu x:Name="TemplateMenu" Placement="Bottom" /></Button.ContextMenu>
             </Button>
             <Button x:Name="AddParameterButton" DockPanel.Dock="Left" Content="+" Style="{StaticResource ToolButton}" IsEnabled="{Binding CanEdit}"
-                    Click="OnAddParameter" AutomationProperties.Name="Добавить параметр" ToolTip="Добавить параметр схемы вне шаблона во всё выделение">
+                    Click="OnAddParameter" AutomationProperties.Name="Добавить параметр" ToolTip="向整个选择集添加架构外的参数">
                 <Button.ContextMenu><ContextMenu x:Name="ParameterMenu" Placement="Bottom" /></Button.ContextMenu>
             </Button>
             <Button x:Name="RefreshButton" DockPanel.Dock="Left" Content="⟳" Style="{StaticResource ToolButton}" Command="{Binding RefreshCommand}"
-                    AutomationProperties.Name="Обновить" ToolTip="Перечитать выделение и пересчитать вычисляемые значения" />
+                    AutomationProperties.Name="Обновить" ToolTip="重新读取选择集并重算计算值" />
             <Button x:Name="ExpandAllButton" DockPanel.Dock="Left" Content="⊞" Style="{StaticResource ToolButton}" Command="{Binding ExpandAllCommand}"
-                    AutomationProperties.Name="Развернуть все" ToolTip="Развернуть все группы" />
+                    AutomationProperties.Name="Развернуть все" ToolTip="展开所有组" />
             <Button x:Name="CollapseAllButton" DockPanel.Dock="Left" Content="⊟" Style="{StaticResource ToolButton}" Command="{Binding CollapseAllCommand}"
-                    AutomationProperties.Name="Свернуть все" ToolTip="Свернуть все группы" />
+                    AutomationProperties.Name="Свернуть все" ToolTip="折叠所有组" />
             <!-- «⚙» (TZXDATA 8.4, 9; issue #48): the schema editor, import and export of JSON, each a command of the document, and the settings window. -->
             <Button x:Name="SchemaButton" DockPanel.Dock="Right" Content="⚙" Style="{StaticResource ToolButton}" Margin="3,0,0,0"
                     Click="OnSchemaMenu"
-                    AutomationProperties.Name="Схема и настройки" ToolTip="Схема параметров (редактор, импорт и экспорт JSON) и настройки панели">
+                    AutomationProperties.Name="Схема и настройки" ToolTip="参数架构（编辑器、JSON 导入导出）及面板设置">
                 <Button.ContextMenu><ContextMenu x:Name="SchemaMenu" Placement="Custom" /></Button.ContextMenu>
             </Button>
             <Grid Height="24" MinWidth="48">
                 <TextBox x:Name="FilterField" Padding="4,0" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged}"
-                         AutomationProperties.Name="Фильтр свойств" ToolTip="Поиск по названию, Id или значению" />
-                <TextBlock x:Name="FilterPlaceholder" Text="Фильтр…" Margin="6,0" VerticalAlignment="Center" IsHitTestVisible="False"
+                         AutomationProperties.Name="Фильтр свойств" ToolTip="按名称、Id 或值搜索" />
+                <TextBlock x:Name="FilterPlaceholder" Text="筛选…" Margin="6,0" VerticalAlignment="Center" IsHitTestVisible="False"
                            FontStyle="Italic" Foreground="{DynamicResource PaletteMuted}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -305,9 +305,9 @@
                     </Style.Triggers>
                 </Style>
             </DockPanel.Style>
-            <Button x:Name="AssignTemplateButton" DockPanel.Dock="Right" Content="Назначить шаблон" Margin="6,0,0,0" VerticalAlignment="Top"
+            <Button x:Name="AssignTemplateButton" DockPanel.Dock="Right" Content="指定模板" Margin="6,0,0,0" VerticalAlignment="Top"
                     Click="OnTemplateMenu" IsEnabled="{Binding CanEdit}" Visibility="{Binding NeedsTemplate, Converter={StaticResource Visible}}"
-                    ToolTipService.ShowOnDisabled="True" ToolTip="Назначить шаблон схемы всему выделению (VELEC_TEMPLATE_APPLY)"
+                    ToolTipService.ShowOnDisabled="True" ToolTip="为整个选择集指定架构模板（VELEC_TEMPLATE_APPLY）"
                     AutomationProperties.Name="Назначить шаблон" />
             <TextBlock x:Name="MessageText" Text="{Binding Message}" TextWrapping="Wrap">
                 <TextBlock.Style>
@@ -331,9 +331,9 @@
                 <GridView x:Name="Columns" ColumnHeaderContainerStyle="{StaticResource ColumnHeader}" AllowsColumnReorder="False">
                     <GridView.ColumnHeaderContextMenu>
                         <ContextMenu x:Name="ColumnMenu">
-                            <MenuItem x:Name="ActionsColumnItem" Header="Действия" IsCheckable="True" IsChecked="{Binding ShowActionsColumn, Mode=TwoWay}" />
-                            <MenuItem x:Name="StateColumnItem" Header="Состояние ●" IsCheckable="True" IsChecked="{Binding ShowStateColumn, Mode=TwoWay}" />
-                            <MenuItem x:Name="NoteColumnItem" Header="Примечание" IsCheckable="True" IsChecked="{Binding ShowNoteColumn, Mode=TwoWay}" />
+                            <MenuItem x:Name="ActionsColumnItem" Header="操作" IsCheckable="True" IsChecked="{Binding ShowActionsColumn, Mode=TwoWay}" />
+                            <MenuItem x:Name="StateColumnItem" Header="状态 ●" IsCheckable="True" IsChecked="{Binding ShowStateColumn, Mode=TwoWay}" />
+                            <MenuItem x:Name="NoteColumnItem" Header="备注" IsCheckable="True" IsChecked="{Binding ShowNoteColumn, Mode=TwoWay}" />
                         </ContextMenu>
                     </GridView.ColumnHeaderContextMenu>
                     <GridViewColumn x:Name="ActionsColumn" Header="">
@@ -341,21 +341,21 @@
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" Visibility="{Binding ShowActions, Converter={StaticResource Visible}}">
                                     <Button Content="×" Style="{StaticResource CellButton}" IsEnabled="{Binding CanDelete}" Click="OnDeleteRow"
-                                            AutomationProperties.Name="Удалить строку" ToolTip="Удалить во всём выделении" />
+                                            AutomationProperties.Name="Удалить строку" ToolTip="在整个选择集中删除" />
                                     <Button Content="✎" Style="{StaticResource CellButton}" IsEnabled="{Binding CanEditRow}" Click="OnEditRow"
                                             Visibility="{Binding ShowEdit, Converter={StaticResource Visible}}"
-                                            AutomationProperties.Name="Редактировать строку" ToolTip="Показать или скрыть все поля строки" />
+                                            AutomationProperties.Name="Редактировать строку" ToolTip="显示或隐藏该行的所有字段" />
                                     <Button Content="▲" Style="{StaticResource CellButton}" IsEnabled="{Binding CanMoveUp}" Click="OnMoveUp"
                                             Visibility="{Binding ShowMove, Converter={StaticResource Visible}}"
-                                            AutomationProperties.Name="Запись выше" ToolTip="Поменять местами с предыдущей записью" />
+                                            AutomationProperties.Name="Запись выше" ToolTip="与上一记录交换位置" />
                                     <Button Content="▼" Style="{StaticResource CellButton}" IsEnabled="{Binding CanMoveDown}" Click="OnMoveDown"
                                             Visibility="{Binding ShowMove, Converter={StaticResource Visible}}"
-                                            AutomationProperties.Name="Запись ниже" ToolTip="Поменять местами со следующей записью" />
+                                            AutomationProperties.Name="Запись ниже" ToolTip="与下一记录交换位置" />
                                 </StackPanel>
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
-                    <GridViewColumn x:Name="CaptionColumn" Header="ПАРАМЕТР">
+                    <GridViewColumn x:Name="CaptionColumn" Header="参数">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <DockPanel Margin="{Binding Level, Converter={StaticResource Indent}}" Background="Transparent"
@@ -368,7 +368,7 @@
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
-                    <GridViewColumn x:Name="ValueColumn" Header="ЗНАЧЕНИЕ">
+                    <GridViewColumn x:Name="ValueColumn" Header="值">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <Grid Tag="ValueCell" Background="Transparent" ContextMenu="{StaticResource PropertyMenu}">
@@ -401,18 +401,18 @@
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
-                    <GridViewColumn x:Name="NoteColumn" Header="ПРИМЕЧАНИЕ">
+                    <GridViewColumn x:Name="NoteColumn" Header="备注">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <Grid>
                                     <TextBlock Style="{StaticResource NoteText}" />
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                        <Button Content="+ Добавить" Style="{StaticResource CellButton}" IsEnabled="{Binding CanAdd}"
+                                        <Button Content="+ 添加" Style="{StaticResource CellButton}" IsEnabled="{Binding CanAdd}"
                                                 Visibility="{Binding ShowAdd, Converter={StaticResource Visible}}" Click="OnAddRow"
-                                                AutomationProperties.Name="Добавить строку" ToolTip="Добавить строку или запись во всё выделение" />
-                                        <Button Content="− Последняя" Style="{StaticResource CellButton}" IsEnabled="{Binding CanRemoveLast}"
+                                                AutomationProperties.Name="Добавить строку" ToolTip="向整个选择集添加行或记录" />
+                                        <Button Content="− 删除末项" Style="{StaticResource CellButton}" IsEnabled="{Binding CanRemoveLast}"
                                                 Visibility="{Binding ShowRemoveLast, Converter={StaticResource Visible}}" Click="OnRemoveLastItem"
-                                                AutomationProperties.Name="Удалить последнюю запись" ToolTip="Удалить запись с наибольшим номером в каждом объекте" />
+                                                AutomationProperties.Name="Удалить последнюю запись" ToolTip="删除每个对象中编号最大的记录" />
                                     </StackPanel>
                                 </Grid>
                             </DataTemplate>

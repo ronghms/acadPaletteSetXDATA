@@ -239,12 +239,12 @@ public sealed class NavigatorViewModel : ObservableObject
         if (store != null)
         {
             settings = store.LoadSettings(out var error);
-            if (error != null) loadErrors[store.SettingsPath] = "navigator.json не прочитан, используются настройки по умолчанию: " + error;
+            if (error != null) loadErrors[store.SettingsPath] = "navigator.json 未读取，将使用默认设置： " + error;
             foreach (var file in store.LoadProfiles())
             {
                 if (file.Profile != null && !Profiles.Any(item => string.Equals(item.Id, file.Profile.Id, StringComparison.OrdinalIgnoreCase)))
                     Profiles.Add(file.Profile);
-                else if (file.Error != null) loadErrors[file.Path] = "Профиль не загружен (файл не изменён): " + file.Path + ": " + file.Error;
+                else if (file.Error != null) loadErrors[file.Path] = "配置未加载（文件未修改）：" + file.Path + ": " + file.Error;
             }
         }
         if (Profiles.Count == 0) Profiles.Add(NavigatorProfile.CreateDefault());
@@ -263,14 +263,14 @@ public sealed class NavigatorViewModel : ObservableObject
         EnsureLoaded();
         if (profile != null && string.Equals(profile.Id, id, StringComparison.OrdinalIgnoreCase)) return true;
         var listed = Profiles.FirstOrDefault(item => string.Equals(item.Id, id, StringComparison.OrdinalIgnoreCase));
-        if (listed is null) { Message = "Профиль «" + id + "» не найден."; return false; }
+        if (listed is null) { Message = "配置“" + id + "” 未找到."; return false; }
         if (!ConfirmLeave()) return false;
         // 1–2. Load the file again (it may have been edited) and check its JSON; a missing file uses the profile in memory.
         var candidate = listed.Clone();
         var file = store?.LoadProfile(listed.Id);
         if (file?.Error != null)
         {
-            Message = "Профиль «" + listed.Name + "» не применён, остаётся «" + profile?.Name + "»: " + file.Error;
+            Message = "配置“" + listed.Name + "”未应用，仍为“" + profile?.Name + "”: " + file.Error;
             return false;
         }
         if (file?.Profile != null) { candidate = file.Profile.Clone(); Profiles[Profiles.IndexOf(listed)] = file.Profile; }
@@ -278,7 +278,7 @@ public sealed class NavigatorViewModel : ObservableObject
         var validation = candidate.Validate(schema);
         if (!validation.IsValid)
         {
-            Message = "Профиль «" + candidate.Name + "» не применён: " + string.Join("; ", validation.Errors);
+            Message = "配置“" + candidate.Name + "”未应用：" + string.Join("; ", validation.Errors);
             return false;
         }
         // 4–6. Build from the objects read, apply the columns, refresh the view.
@@ -306,7 +306,7 @@ public sealed class NavigatorViewModel : ObservableObject
         catch (Exception failure) when (failure is not OutOfMemoryException)
         {
             snapshot = NavigatorSnapshot.Empty;
-            readError = "Чертёж не прочитан: " + failure.Message;
+            readError = "图纸未读取：" + failure.Message;
             Load(snapshot, keepError: true);
             return;
         }
@@ -339,7 +339,7 @@ public sealed class NavigatorViewModel : ObservableObject
         objects.Clear();
         foreach (var pair in next) objects[pair.Key] = pair.Value;
         if (snapshot.Failed > 0)
-            readError = (readError is null ? "" : readError + "; ") + "не прочитано объектов: " + snapshot.Failed.ToString(CultureInfo.InvariantCulture);
+            readError = (readError is null ? "" : readError + "; ") + "未读取对象：" + snapshot.Failed.ToString(CultureInfo.InvariantCulture);
         Rebuild();
     }
 
@@ -369,7 +369,7 @@ public sealed class NavigatorViewModel : ObservableObject
         if (profile is null) return false;
         if (store != null && !store.SaveProfile(profile, out var error))
         {
-            Message = "Профиль не сохранён, файл не изменён: " + error;
+            Message = "配置未保存，文件未修改：" + error;
             return false;
         }
         var saved = profile.Clone();
@@ -388,10 +388,10 @@ public sealed class NavigatorViewModel : ObservableObject
         if (profile is null) return false;
         if (!NavigatorProfileStore.TryWrite(path, profile.ToJson(), out var error))
         {
-            Message = "Профиль не экспортирован: " + error;
+            Message = "配置未导出：" + error;
             return false;
         }
-        Message = "Профиль экспортирован в «" + path + "».";
+        Message = "配置已导出到“" + path + "”.";
         return true;
     }
 
@@ -403,7 +403,7 @@ public sealed class NavigatorViewModel : ObservableObject
         var imported = file.Profile;
         if (imported is null)
         {
-            Message = "Профиль не импортирован из «" + path + "»: " + file.Error;
+            Message = "未从“ 导入配置" + path + "”: " + file.Error;
             return false;
         }
 
@@ -413,8 +413,8 @@ public sealed class NavigatorViewModel : ObservableObject
         var replaceExisting = existing != null || (store != null && File.Exists(store.ProfilePath(imported.Id)));
         if (replaceExisting)
         {
-            var question = "Заменить профиль навигатора с id «" + imported.Id + "»?";
-            if (replacingActive && IsDirty) question += " Несохранённые изменения профиля будут потеряны.";
+            var question = "替换 id 为“ 的导航器配置" + imported.Id + "”?";
+            if (replacingActive && IsDirty) question += " 未保存的配置更改将会丢失。";
             if (Confirm?.Invoke(question) != true) return false;
         }
         if (!replacingActive && !ConfirmLeave()) return false;
@@ -422,7 +422,7 @@ public sealed class NavigatorViewModel : ObservableObject
         {
             if (!store.SaveProfile(imported, replaceExisting, out var error))
             {
-                Message = "Профиль не импортирован: " + error;
+                Message = "配置未导入：" + error;
                 return false;
             }
             loadErrors.Remove(store.ProfilePath(imported.Id));
@@ -432,7 +432,7 @@ public sealed class NavigatorViewModel : ObservableObject
         UpdateProfileList(imported);
         Apply(imported.Clone());
         settings.ActiveProfile = imported.Id;
-        Message = "Профиль «" + imported.Name + "» импортирован.";
+        Message = "配置“" + imported.Name + "”已导入。";
         SaveSettings();
         return true;
     }
@@ -448,7 +448,7 @@ public sealed class NavigatorViewModel : ObservableObject
         var editor = new NavigatorProfileEditor(draft, true, Exists, schema);
         if (EditProfileWindow is null || !EditProfileWindow(editor)) return false;
         var created = editor.ToProfile();
-        if (store != null && !store.SaveProfile(created, out var error)) { Message = "Профиль не создан: " + error; return false; }
+        if (store != null && !store.SaveProfile(created, out var error)) { Message = "配置未创建：" + error; return false; }
         Profiles.Add(created);
         IsDirty = false;
         Apply(created.Clone());
@@ -472,7 +472,7 @@ public sealed class NavigatorViewModel : ObservableObject
     {
         if (edited is null) throw new ArgumentNullException(nameof(edited));
         var validation = edited.Validate(schema);
-        if (!validation.IsValid) { Message = "Профиль не применён: " + string.Join("; ", validation.Errors); return false; }
+        if (!validation.IsValid) { Message = "配置未应用：" + string.Join("; ", validation.Errors); return false; }
         Apply(edited.Clone());
         IsDirty = true;
         return Save();
@@ -491,8 +491,8 @@ public sealed class NavigatorViewModel : ObservableObject
     public bool DeleteProfile()
     {
         if (profile is null) return false;
-        if (Confirm?.Invoke("Удалить профиль навигатора «" + profile.Name + "»? Файл профиля будет удалён.") != true) return false;
-        if (store != null && !store.DeleteProfile(profile.Id, out var error)) { Message = "Профиль не удалён: " + error; return false; }
+        if (Confirm?.Invoke("删除导航器配置“" + profile.Name + "”？配置文件将被删除。") != true) return false;
+        if (store != null && !store.DeleteProfile(profile.Id, out var error)) { Message = "配置未删除：" + error; return false; }
         var listed = Profiles.FirstOrDefault(item => string.Equals(item.Id, profile.Id, StringComparison.OrdinalIgnoreCase));
         if (listed != null) Profiles.Remove(listed);
         if (Profiles.Count == 0) Profiles.Add(NavigatorProfile.CreateDefault());
@@ -507,7 +507,7 @@ public sealed class NavigatorViewModel : ObservableObject
     private bool ConfirmLeave()
     {
         if (!IsDirty || profile is null) return true;
-        var answer = AskSave?.Invoke("Профиль навигатора «" + profile.Name + "» изменён (ширина, порядок или видимость колонок). Сохранить изменения?");
+        var answer = AskSave?.Invoke("导航器配置“" + profile.Name + "”已更改（列宽、顺序或可见性）。是否保存更改？");
         if (answer is null && AskSave != null) return false;
         if (answer == true) return Save();
         // Keep the current changes until the new profile has been applied.
@@ -529,7 +529,7 @@ public sealed class NavigatorViewModel : ObservableObject
     {
         for (var i = 1; ; i++)
         {
-            var name = "Новый профиль" + (i == 1 ? "" : " " + i.ToString(CultureInfo.InvariantCulture));
+            var name = "新建配置" + (i == 1 ? "" : " " + i.ToString(CultureInfo.InvariantCulture));
             if (!Profiles.Any(item => item.Name == name)) return name;
         }
     }
@@ -544,7 +544,7 @@ public sealed class NavigatorViewModel : ObservableObject
     private void SaveSettings()
     {
         settingsDirty = false;
-        if (store != null && !store.SaveSettings(settings, out var error)) Message = "Настройки навигатора не сохранены: " + error;
+        if (store != null && !store.SaveSettings(settings, out var error)) Message = "导航器设置未保存：" + error;
     }
 
     private void Apply(NavigatorProfile applied)
@@ -653,10 +653,10 @@ public sealed class NavigatorViewModel : ObservableObject
         if (profile is null || expression is null) return;
         tree = NavigatorTreeBuilder.Build(objects.Values, expression, settings.EmptyText);
         Sort(tree);
-        warnings = expression.UnknownReferences(schema).Select(id => "Параметр " + id + " выражения дерева не найден в схеме чертежа: его объекты в группе «" + settings.EmptyText + "».")
+        warnings = expression.UnknownReferences(schema).Select(id => "参数 " + id + " 树表达式在图纸架构中未找到：其对象位于分组“" + settings.EmptyText + "”.")
             .Concat(Columns.SelectMany(column => column.Source.References.Select(id => (column, id)))
                 .Where(item => NavigatorProfile.Unknown(new[] { item.id }, schema).Count != 0)
-                .Select(item => "Параметр " + item.id + " колонки «" + item.column.Caption + "» не найден в схеме чертежа."))
+                .Select(item => "参数 " + item.id + " 列 “" + item.column.Caption + "” 在图纸架构中未找到."))
             .Distinct().ToArray();
         Flatten();
         Notify(nameof(Tree));
@@ -694,9 +694,9 @@ public sealed class NavigatorViewModel : ObservableObject
     {
         if (tree is null) { Status = ""; return; }
         var groups = tree.Nodes.Count(node => node.Kind == NavigatorNodeKind.Group);
-        var text = "Объектов: " + tree.ObjectCount.ToString(CultureInfo.InvariantCulture) + " · групп: " + groups.ToString(CultureInfo.InvariantCulture);
-        if (tree.ErrorCount != 0) text += " · с ошибками: " + tree.ErrorCount.ToString(CultureInfo.InvariantCulture);
-        if (document is null && source != null) text = "Нет активного чертежа";
+        var text = "对象：" + tree.ObjectCount.ToString(CultureInfo.InvariantCulture) + " · 个组: " + groups.ToString(CultureInfo.InvariantCulture);
+        if (tree.ErrorCount != 0) text += " · 含错误：" + tree.ErrorCount.ToString(CultureInfo.InvariantCulture);
+        if (document is null && source != null) text = "没有活动图纸";
         Status = text;
     }
 
@@ -779,20 +779,20 @@ public sealed class NavigatorViewModel : ObservableObject
         if (row is null || !row.IsGroup || source is null) return;
         var handles = HandlesOf(row);
         if (handles.Count == 0) return;
-        var name = "«" + row.Node.Name + "»";
+        var name = "“" + row.Node.Name + "”";
         int found;
         try { found = source.SelectAll(handles); }
         catch (Exception failure) when (failure is not OutOfMemoryException)
         {
-            SetSelectionMessage("Объекты группы " + name + " не выбраны: " + failure.Message);
+            SetSelectionMessage("分组对象 " + name + " 未选择: " + failure.Message);
             return;
         }
         if (found >= handles.Count) { SetSelectionMessage(null); return; }
         stale = true;
         SetSelectionMessage(found == 0
-            ? "Объекты группы " + name + " не найдены в чертеже (удалены?). Нажмите «Обновить»."
-            : "Выбрано объектов группы " + name + ": " + found.ToString(CultureInfo.InvariantCulture) + " из " +
-              handles.Count.ToString(CultureInfo.InvariantCulture) + "; остальные не найдены в чертеже (удалены?). Нажмите «Обновить».");
+            ? "分组对象 " + name + " 在图纸中未找到（已删除？）。请点击“刷新”。"
+            : "已选中分组对象 " + name + ": " + found.ToString(CultureInfo.InvariantCulture) + " 从 " +
+              handles.Count.ToString(CultureInfo.InvariantCulture) + "; 其余对象在图纸中未找到（已删除？）。请点击“刷新”。");
     }
 
     /// <summary>A leaf goes to the standard selection of AutoCAD by its handle; a group selects nothing.</summary>
@@ -804,10 +804,10 @@ public sealed class NavigatorViewModel : ObservableObject
         try { found = source.Select(handle, zoom); }
         catch (Exception failure) when (failure is not OutOfMemoryException)
         {
-            SetSelectionMessage("Объект " + handle + " не выбран: " + failure.Message);
+            SetSelectionMessage("对象 " + handle + " 未选择: " + failure.Message);
             return;
         }
-        SetSelectionMessage(found ? null : "Объект " + handle + " не найден в чертеже (удалён?). Нажмите «Обновить».");
+        SetSelectionMessage(found ? null : "对象 " + handle + " 在图纸中未找到（已删除？）。请点击“刷新”。");
         if (!found) stale = true;
     }
 
@@ -928,8 +928,8 @@ public sealed class NavigatorRow : ObservableObject
             }
             else
             {
-                lines.Add(Node.LeafCount.ToString(CultureInfo.InvariantCulture) + " объект(ов)");
-                lines.Add("Правая кнопка — выделить все устройства группы");
+                lines.Add(Node.LeafCount.ToString(CultureInfo.InvariantCulture) + " 个对象");
+                lines.Add("右键选中该组的所有设备");
             }
             if (Node.Error != null) lines.Add(Node.Error);
             return string.Join("\n", lines);

@@ -233,12 +233,12 @@ public sealed class PropertyRow : ObservableObject
 /// </summary>
 public sealed class PropertyGridViewModel : ObservableObject
 {
-    public const string GroupNotInSchema = "Не описаны в схеме";
-    public const string GroupExtra = "Дополнительные";
-    public const string GroupLegacy = "Прежний формат (только чтение)";
-    public const string NoCategory = "Без категории";
-    public const string DefaultNote = "по умолчанию";
-    public const string NewRowKey = "Новая строка";
+    public const string GroupNotInSchema = "未在架构中说明";
+    public const string GroupExtra = "附加";
+    public const string GroupLegacy = "旧格式（只读）";
+    public const string NoCategory = "无分类";
+    public const string DefaultNote = "默认";
+    public const string NewRowKey = "新行";
 
     private readonly SelectionViewModel selection;
     private readonly CultureInfo culture;
@@ -382,8 +382,8 @@ public sealed class PropertyGridViewModel : ObservableObject
     /// <summary>Duration of the last build of the tree (TZXDATA 10.6).</summary>
     public TimeSpan BuildTime { get; private set; }
     /// <summary>One line for <c>XDATAPALETTE_TRACE=1</c> about the last build.</summary>
-    public string BuildSummary => "VST: объектов " + selection.Entities.Count + ", строк " + RowCount + ", видимых " + Rows.Count + "; " +
-        BuildTime.TotalMilliseconds.ToString("0.#", CultureInfo.InvariantCulture) + " мс.";
+    public string BuildSummary => "VST: 个对象 " + selection.Entities.Count + ", 行 " + RowCount + "，可见 " + Rows.Count + "; " +
+        BuildTime.TotalMilliseconds.ToString("0.#", CultureInfo.InvariantCulture) + " 毫秒。";
 
     public ICommand ExpandAllCommand { get; }
     public ICommand CollapseAllCommand { get; }
@@ -498,7 +498,7 @@ public sealed class PropertyGridViewModel : ObservableObject
         {
             // The default of a scalar is the absence of its value (TZXDATA 6.2); a cell and a field of a record have no
             // default: removing the field would leave the record incomplete (issue #61).
-            if (row.Kind != PropertyRowKind.Parameter || schema.Parameters.FindRepeatInstance(row.Id) != null) return Reject(row, "значение не может быть пустым");
+            if (row.Kind != PropertyRowKind.Parameter || schema.Parameters.FindRepeatInstance(row.Id) != null) return Reject(row, "值不能为空");
             return Request(row, SelectionEdit.RemoveParameter(row.Id!));
         }
         object value = text;
@@ -508,7 +508,7 @@ public sealed class PropertyGridViewModel : ObservableObject
                 ?? row.Options.FirstOrDefault(item => string.Equals(item.Caption, text.Trim(), StringComparison.OrdinalIgnoreCase))
                 ?? row.Options.FirstOrDefault(item => string.Equals(item.Key, text.Trim(), StringComparison.Ordinal));
             if (option != null) value = option.Key;
-            else if (!row.AllowCustom) return Reject(row, "«" + text + "» нет в списке");
+            else if (!row.AllowCustom) return Reject(row, "“" + text + "” 不在列表中");
         }
         var error = XDataPatch.Check(parameter, type, value, schema.Schema, out var converted);
         if (error != null) return Reject(row, error);
@@ -518,8 +518,8 @@ public sealed class PropertyGridViewModel : ObservableObject
         {
             // A new key renames the row in every object: it must stay unique (TZXDATA 4.2).
             var key = XDataV2.FormatValue(converted);
-            if (key.Length == 0) return Reject(row, "ключ строки не может быть пустым");
-            if (key != row.RowKey && row.RowKeys?.Contains(key) == true) return Reject(row, "строка с ключом «" + key + "» уже есть");
+            if (key.Length == 0) return Reject(row, "行键不能为空");
+            if (key != row.RowKey && row.RowKeys?.Contains(key) == true) return Reject(row, "行 键为 “" + key + "” 已存在");
             if (key != row.RowKey) return Rename(row, key, SelectionEdit.SetTableCell(row.Table, row.RowKey, row.Column, converted));
         }
         return Request(row, SelectionEdit.SetTableCell(row.Table, row.RowKey, row.Column, converted));
@@ -609,7 +609,7 @@ public sealed class PropertyGridViewModel : ObservableObject
                 key = schema.Schema?.FindEnum(keyParameter.Enum)?.Items.Select(item => item.Key).FirstOrDefault(item => !string.IsNullOrEmpty(item) && !keys.Contains(item!));
                 break;
         }
-        if (key is null) return Reject(node, "нет свободного ключа для новой строки");
+        if (key is null) return Reject(node, "没有可用于新行的空闲键");
         var cells = new List<KeyValuePair<string, object>> { new KeyValuePair<string, object>(keyParameter.Id!, key) };
         if (node.Kind == PropertyRowKind.Category && node.CategoryColumn != null && node.CategoryValue != null && !ParameterSchema.SameId(node.CategoryColumn, node.KeyColumn))
             cells.Add(new KeyValuePair<string, object>(node.CategoryColumn, node.CategoryValue));
@@ -702,7 +702,7 @@ public sealed class PropertyGridViewModel : ObservableObject
             _ => ""
         };
         var error = XDataPatch.Check(parameter, type, value, schema.Schema, out var converted);
-        if (error != null) { ShowError("Ошибка ввода: " + parameter.Id + ": " + error + "."); return false; }
+        if (error != null) { ShowError("输入错误：" + parameter.Id + ": " + error + "."); return false; }
         selectedIdentity = reveal = "p:" + parameter.Id!.ToUpperInvariant();
         return selection.RequestEdit(SelectionEdit.SetParameter(parameter.Id!, converted));
     }
@@ -740,7 +740,7 @@ public sealed class PropertyGridViewModel : ObservableObject
     private bool Reject(PropertyRow row, string error)
     {
         row.ResetEdit();
-        ShowError("Ошибка ввода: " + (row.Parameter?.Id ?? row.Id ?? row.Caption) + ": " + error + ".");
+        ShowError("输入错误：" + (row.Parameter?.Id ?? row.Id ?? row.Caption) + ": " + error + ".");
         return false;
     }
 
@@ -925,7 +925,7 @@ public sealed class PropertyGridViewModel : ObservableObject
     {
         var tens = count % 100;
         var ones = count % 10;
-        var word = tens >= 11 && tens <= 14 ? "записей" : ones == 1 ? "запись" : ones >= 2 && ones <= 4 ? "записи" : "записей";
+        var word = tens >= 11 && tens <= 14 ? "记录" : ones == 1 ? "记录" : ones >= 2 && ones <= 4 ? "记录" : "记录";
         return count.ToString(CultureInfo.InvariantCulture) + " " + word;
     }
 
@@ -934,7 +934,7 @@ public sealed class PropertyGridViewModel : ObservableObject
     {
         var tens = count % 100;
         var ones = count % 10;
-        var word = tens >= 11 && tens <= 14 ? "строк" : ones == 1 ? "строка" : ones >= 2 && ones <= 4 ? "строки" : "строк";
+        var word = tens >= 11 && tens <= 14 ? "行" : ones == 1 ? "行" : ones >= 2 && ones <= 4 ? "行" : "行";
         return count.ToString(CultureInfo.InvariantCulture) + " " + word;
     }
 
@@ -984,12 +984,12 @@ public sealed class PropertyGridViewModel : ObservableObject
             Legacy(result);
             var none = values.Count(item => item.Format == XDataFormat.None && !HasLegacy(item.Handle));
             NeedsTemplate = none != 0;
-            if (values.Count == 0) Message = result.Count == 0 ? "Значения BobrovXDATA v2 недоступны: нет схемы параметров чертежа." : "";
-            else if (schema?.Schema is null) Message = "Схема параметров не загружена (VELEC_SCHEMA_IMPORT): значения показаны как строки.";
-            else if (none == count) Message = "Нет данных " + DrawingNames.RegApp + ": назначьте шаблон.";
-            else if (none != 0) Message = "Объектов без " + DrawingNames.RegApp + ": " + none + " — их значения показаны как «Разное».";
+            if (values.Count == 0) Message = result.Count == 0 ? "无法访问 BobrovXDATA v2 的值：图纸中没有参数架构。" : "";
+            else if (schema?.Schema is null) Message = "未加载参数架构（VELEC_SCHEMA_IMPORT）：值以字符串形式显示。";
+            else if (none == count) Message = "无数据 " + DrawingNames.RegApp + "：请指定模板。";
+            else if (none != 0) Message = "无以下各项的对象 " + DrawingNames.RegApp + ": " + none + " — 其值显示为“混合”。";
             if (selection.CanWrite && values.Any(item => item.Format == XDataFormat.V1 || item.Format == XDataFormat.Newer))
-                Message = (Message.Length == 0 ? "" : Message + " ") + "Есть объекты в формате v1 или более новой версии: только чтение.";
+                Message = (Message.Length == 0 ? "" : Message + " ") + "存在 v1 或更新版本格式的对象：只读。";
             return result;
         }
 
@@ -1003,12 +1003,12 @@ public sealed class PropertyGridViewModel : ObservableObject
                 foreach (var attribute in properties.Attributes)
                     Add(attributes, attribute.Key, attribute.Key, attribute.Value);
                 if (properties.Length is double length)
-                    Add(geometry, EntityProperties.LengthId, "Длина", length);
+                    Add(geometry, EntityProperties.LengthId, "长度", length);
                 if (properties.Area is double area)
-                    Add(geometry, EntityProperties.AreaId, "Площадь", area);
+                    Add(geometry, EntityProperties.AreaId, "面积", area);
             }
-            AddGroup("native:attributes", "Атрибуты", attributes);
-            AddGroup("native:geometry", "Геометрия", geometry);
+            AddGroup("native:attributes", "属性", attributes);
+            AddGroup("native:geometry", "几何图形", geometry);
 
             void Add(Dictionary<string, (string Caption, object Value, int Count, bool Mixed)> group,
                 string id, string caption, object value)
@@ -1042,12 +1042,12 @@ public sealed class PropertyGridViewModel : ObservableObject
 
         private void Templates()
         {
-            if (values.Count == 0) { TemplateKey = "-"; TemplateText = "нет"; return; }
+            if (values.Count == 0) { TemplateKey = "-"; TemplateText = "没有"; return; }
             var ids = values.Select(item => item.Template ?? "").Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(id => id, StringComparer.OrdinalIgnoreCase).ToArray();
             TemplateKey = string.Join("|", ids).ToUpperInvariant();
             if (ids.Length != 1) { TemplateText = ObjectCalculation.Various; return; }
             var id = ids[0];
-            if (id.Length == 0) { TemplateText = "нет"; return; }
+            if (id.Length == 0) { TemplateText = "没有"; return; }
             TemplateText = schema != null && schema.Templates.TryGetValue(id, out var template) && !string.IsNullOrEmpty(template.Caption) ? template.Caption! : id;
         }
 
@@ -1099,8 +1099,8 @@ public sealed class PropertyGridViewModel : ObservableObject
                 node.DefaultExpanded = false;
                 node.State = PropertyState.Error;
                 node.StateText = PropertyRow.Symbol(PropertyState.Error);
-                node.Note = CanEdit ? "× — удалить значение" : "только чтение";
-                node.ToolTip = "Id есть в XDATA объекта, но не описан в схеме NOD (TZXDATA 6.5).";
+                node.Note = CanEdit ? "× 删除值" : "只读";
+                node.ToolTip = "对象的 XDATA 中存在该 id，但 NOD 架构中未说明（TZXDATA 6.5）。";
                 result.Add(node);
             }
         }
@@ -1180,7 +1180,7 @@ public sealed class PropertyGridViewModel : ObservableObject
                     text = result?.Text ?? "";
                     itemState = result?.IsError == true ? PropertyState.Error : PropertyState.Calculated;
                     if (result?.IsError == true) error ??= result.Error;
-                    else if (result?.IsStale == true) error ??= "записано «" + result.Stored + "»; обновится при изменении исходных параметров";
+                    else if (result?.IsStale == true) error ??= "已写入 “" + result.Stored + "”；源参数变化时将更新";
                 }
                 else if (stored != null)
                 {
@@ -1217,7 +1217,7 @@ public sealed class PropertyGridViewModel : ObservableObject
             row.State = state;
             row.StateText = PropertyRow.Symbol(state);
             row.IsDefault = !mixed && allDefault && state == PropertyState.Default;
-            row.Note = error ?? (allDefault && state == PropertyState.Default ? DefaultNote : parameter?.Description ?? (parameter is null ? "не описан в схеме" : ""));
+            row.Note = error ?? (allDefault && state == PropertyState.Default ? DefaultNote : parameter?.Description ?? (parameter is null ? "未在架构中说明" : ""));
             row.ToolTip = Tip(row.Id!, parameter, error);
             if (parameter != null && Kind(parameter) == ParameterKind.Boolean)
             {
@@ -1344,9 +1344,9 @@ public sealed class PropertyGridViewModel : ObservableObject
             node.CanAdd = editable;
             node.CanRemoveLast = editable && all.Length != 0;
             var fields = repeat.Fields ?? new List<RepeatField>();
-            node.ToolTip = Tip(repeat.Id!, repeat, null) + "\nЗаписи: " + repeat.Id + "_<n>_<поле>; поля: " +
+            node.ToolTip = Tip(repeat.Id!, repeat, null) + "\n记录：" + repeat.Id + "_<n>_<字段>; 字段: " +
                 string.Join(", ", fields.Select(field => field.Suffix + " → " + field.Parameter)) +
-                "\n«+ Добавить» — новая запись с номером «последний + 1» в каждом объекте; «− Последняя» — удалить запись с наибольшим номером.";
+                "\n“+ 添加”在每个对象中新建编号为“末项 + 1”的记录；“− 删除末项”删除编号最大的记录。";
             node.Note = repeat.Description ?? "";
             foreach (var number in all)
             {
@@ -1373,9 +1373,9 @@ public sealed class PropertyGridViewModel : ObservableObject
                 item.Value = string.Join(" · ", texts.Where(text => text.Length != 0));
                 item.State = itemState;
                 item.StateText = PropertyRow.Symbol(itemState);
-                item.Note = present == values.Count ? "" : "есть в " + present + " из " + values.Count + " объектов";
+                item.Note = present == values.Count ? "" : "有 在 " + present + " 从 " + values.Count + " 个对象";
                 item.ToolTip = item.Caption + " (" + repeat.Id + "_" + number.ToString(CultureInfo.InvariantCulture) + "_…)" +
-                    "\n× — удалить запись, следующие сдвигаются; ▲ ▼ — поменять местами с соседней.";
+                    "\n× 删除记录，后续记录依次前移；▲ ▼ 与相邻记录交换位置。";
                 item.CanDelete = editable;
                 item.CanMoveUp = editable && all.Contains(number - 1);
                 item.CanMoveDown = editable && all.Contains(number + 1);
@@ -1422,8 +1422,8 @@ public sealed class PropertyGridViewModel : ObservableObject
             node.State = state;
             node.StateText = PropertyRow.Symbol(state);
             node.Note = error ?? "";
-            node.ToolTip = Tip(node.Id!, parameter, error) + (columns.Names.Count == 0 ? "" : "\nКолонки: " + string.Join(", ", columns.Names));
-            if (parameter is null) node.Note = error ?? "не описан в схеме";
+            node.ToolTip = Tip(node.Id!, parameter, error) + (columns.Names.Count == 0 ? "" : "\n列：" + string.Join(", ", columns.Names));
+            if (parameter is null) node.Note = error ?? "未在架构中说明";
             node.ShowAdd = parameter != null;
             return node;
         }
@@ -1629,7 +1629,7 @@ public sealed class PropertyGridViewModel : ObservableObject
                 {
                     // Column 3 is the check box of the row: a Boolean in column 2 is a «Да»/«Нет» list.
                     row.Editor = PropertyEditorKind.Choice;
-                    row.Options = new[] { new PropertyOption("1", "Да"), new PropertyOption("0", "Нет") };
+                    row.Options = new[] { new PropertyOption("1", "是"), new PropertyOption("0", "否") };
                 }
             }
             if (columns.FlagColumn && columns.Ids[3] is string flag && columns.Declared.Contains(flag) && columns.Parameters[3]?.Editor?.ReadOnly != true)
@@ -1669,7 +1669,7 @@ public sealed class PropertyGridViewModel : ObservableObject
                 }
                 cell.State = state;
                 cell.StateText = PropertyRow.Symbol(state);
-                cell.Note = error ?? parameter?.Description ?? (parameter is null ? "не описан в схеме" : "");
+                cell.Note = error ?? parameter?.Description ?? (parameter is null ? "未在架构中说明" : "");
                 cell.ToolTip = Tip(column, parameter, error);
                 if (parameter != null && Kind(parameter) == ParameterKind.Boolean)
                 {
@@ -1694,8 +1694,8 @@ public sealed class PropertyGridViewModel : ObservableObject
             if (!entities.Any(entity => entity.Properties.Count != 0 || entity.Materials.Count != 0)) return;
             var group = new PropertyRow(PropertyRowKind.Group, "g:" + GroupLegacy, GroupLegacy, 0)
             {
-                Note = "перенос в v2 — VELEC_MIGRATE",
-                ToolTip = "Данные ESMT_LEP_v1.0, BobrovXDATA v1 (ключ=значение) и XML XRecord. Перенос в BobrovXDATA v2 — команда VELEC_MIGRATE (этап 9)."
+                Note = "迁移到 v2 请使用 VELEC_MIGRATE",
+                ToolTip = "ESMT_LEP_v1.0、BobrovXDATA v1（键=值）及 XML XRecord 数据。迁移到 BobrovXDATA v2 请使用 VELEC_MIGRATE 命令（第 9 阶段）。"
             };
             var keys = entities.SelectMany(entity => entity.Properties.Keys).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
             foreach (var key in keys)
@@ -1716,7 +1716,7 @@ public sealed class PropertyGridViewModel : ObservableObject
             {
                 var node = new PropertyRow(PropertyRowKind.Table, group.Key + "/t:Materials", "Materials", 1)
                 {
-                    ToolTip = "Материалы прежнего формата: категория, марка, количество, в спецификацию, примечание."
+                    ToolTip = "旧格式材料：类别、型号、数量、计入规格表、备注。"
                 };
                 var perObject = entities.Select(entity => (IReadOnlyList<RowData>?)entity.Materials.Select(material => new RowData
                 {

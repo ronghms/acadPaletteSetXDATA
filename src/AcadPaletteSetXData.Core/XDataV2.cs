@@ -60,7 +60,7 @@ public sealed class ObjectValue
     public string? Warning { get; }
     public bool IsTable => Rows != null;
     /// <summary>The value in the invariant culture (stage 5 formats it by <c>Editor</c>).</summary>
-    public string Text => IsTable ? "Строк: " + Rows!.Count : XDataV2.FormatValue(Value);
+    public string Text => IsTable ? "行：" + Rows!.Count : XDataV2.FormatValue(Value);
 }
 
 /// <summary>A row of a <c>Table</c>: cells are pairs <c>Id</c> + value, as at the top level.</summary>
@@ -147,33 +147,33 @@ public static class XDataV2
         string? deviceId = null, template = null;
         var xdata = snapshot.XData;
         var size = EstimateSize(xdata);
-        if (size > MaxXDataBytes) warnings.Add("Размер XDATA объекта превышает " + MaxXDataBytes + " байт.");
+        if (size > MaxXDataBytes) warnings.Add("对象的 XDATA 大小超过 " + MaxXDataBytes + " 字节。");
         var app = FindApp(xdata);
         var format = app is null ? XDataFormat.None : FormatOf(xdata, app.Value.Start);
-        if (format == XDataFormat.Newer) warnings.Add("XDATA " + DrawingNames.RegApp + " записан более новой версией формата; только чтение.");
-        if (app != null && app.Value.Others) warnings.Add("XDATA " + DrawingNames.RegApp + " повторяется; используется первый.");
+        if (format == XDataFormat.Newer) warnings.Add("XDATA " + DrawingNames.RegApp + " 由更新版本的格式写入；只读。");
+        if (app != null && app.Value.Others) warnings.Add("XDATA " + DrawingNames.RegApp + " 重复；使用第一个值。");
         if (format == XDataFormat.V2)
         {
             var nodes = Tokens.ReadPairs(xdata, app!.Value.Start + 2, app.Value.End, out var damaged);
-            if (damaged) warnings.Add("Незакрытый или лишний список XDATA " + DrawingNames.RegApp + ".");
+            if (damaged) warnings.Add("XDATA 列表未闭合或多余 " + DrawingNames.RegApp + ".");
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var node in nodes)
             {
-                if (node.Id is null) { warnings.Add("Значение XDATA без Id пропущено."); continue; }
-                if (!seen.Add(node.Id)) { warnings.Add(node.Id + ": повторяется, используется первое значение."); continue; }
-                if (node.Value.Count == 0) { warnings.Add(node.Id + ": нет значения."); continue; }
+                if (node.Id is null) { warnings.Add("无 Id 的 XDATA 值已跳过。"); continue; }
+                if (!seen.Add(node.Id)) { warnings.Add(node.Id + ": 重复；使用第一个值。"); continue; }
+                if (node.Value.Count == 0) { warnings.Add(node.Id + ": 没有值。"); continue; }
                 if (ParameterSchema.SameId(node.Id, DeviceIdKey))
                 {
                     deviceId = SystemText(node, warnings);
-                    if (deviceId != null && !Guid.TryParse(deviceId, out _)) warnings.Add(DeviceIdKey + ": \"" + deviceId + "\" не является GUID.");
+                    if (deviceId != null && !Guid.TryParse(deviceId, out _)) warnings.Add(DeviceIdKey + ": \"" + deviceId + "\" 不是 GUid。");
                 }
                 else if (ParameterSchema.SameId(node.Id, TemplateKey))
                 {
                     template = SystemText(node, warnings);
                     if (template != null && schema.Schema != null && !schema.Templates.ContainsKey(template))
-                        warnings.Add(TemplateKey + ": шаблон \"" + template + "\" не описан в схеме.");
+                        warnings.Add(TemplateKey + ": 模板 \"" + template + "\" 未在架构中说明。");
                 }
-                else if (ParameterSchema.SameId(node.Id, FormatKey)) warnings.Add(FormatKey + ": зарезервированный Id пропущен.");
+                else if (ParameterSchema.SameId(node.Id, FormatKey)) warnings.Add(FormatKey + "：保留的 Id 已跳过。");
                 else
                 {
                     var value = Value(node, schema, types, null);
@@ -272,7 +272,7 @@ public static class XDataV2
     private static string? SystemText(Tokens.Node node, List<string> warnings)
     {
         if (node.Value.Count == 1 && node.Value[0].TypeCode == 1000 && node.Value[0].Value is string text) return text;
-        warnings.Add(node.Id + ": ожидается строка (1000).");
+        warnings.Add(node.Id + ": 应为字符串（1000）。");
         return null;
     }
 
@@ -283,26 +283,26 @@ public static class XDataV2
         var stored = node.Value;
         var list = Tokens.IsBracket(stored[0], "{");
         if (parameter is null)
-            return Untyped(id, null, null, ObjectValueState.NotInSchema, stored, "не описан в схеме");
+            return Untyped(id, null, null, ObjectValueState.NotInSchema, stored, "未在架构中说明");
         if (table != null && table.Columns?.Any(column => ParameterSchema.SameId(column, id)) != true)
-            return Untyped(id, parameter, null, ObjectValueState.NotInSchema, stored, "не является колонкой " + table.Id);
+            return Untyped(id, parameter, null, ObjectValueState.NotInSchema, stored, "不是列 " + table.Id);
         var type = types.Find(parameter.Type);
         if (type is null)
-            return Untyped(id, parameter, null, ObjectValueState.UnknownType, stored, "тип \"" + parameter.Type + "\" не поддерживается; только чтение");
+            return Untyped(id, parameter, null, ObjectValueState.UnknownType, stored, "类型 \"" + parameter.Type + "\" 不支持; 只读");
         if (type.Kind == ParameterKind.Table)
         {
-            if (!list || table != null) return Untyped(id, parameter, type, ObjectValueState.TypeMismatch, stored, "ожидается список строк Table");
+            if (!list || table != null) return Untyped(id, parameter, type, ObjectValueState.TypeMismatch, stored, "应为 列表 行 Table");
             return TableValue(id, parameter, type, stored, schema, types);
         }
         if (list || stored.Count != 1 || !type.TryRead(stored[0], out var typed))
             return Untyped(id, parameter, type, ObjectValueState.TypeMismatch, stored,
-                "тип значения не совпадает со схемой: ожидается " + type.Name + " (" + type.XDataCode + "), записано " + Codes(stored));
+                "值类型与架构不匹配：应为 " + type.Name + " (" + type.XDataCode + "), 已写入 " + Codes(stored));
         if (type.Kind == ParameterKind.Enum && parameter.Editor?.AllowCustom != true)
         {
             var reference = schema.Schema?.FindEnum(parameter.Enum);
             if (reference != null && reference.FindItem((string)typed) is null)
                 return new ObjectValue(id, parameter, type, ObjectValueState.UnknownEnumKey, typed, stored, null,
-                    "ключ \"" + typed + "\" отсутствует в справочнике " + reference.Id);
+                    "键 \"" + typed + "\" 不在字典 " + reference.Id);
         }
         return new ObjectValue(id, parameter, type, ObjectValueState.Typed, typed, stored, null, null);
     }
@@ -315,13 +315,13 @@ public static class XDataV2
         var key = KeyColumn(parameter, schema, types);
         foreach (var item in Tokens.ReadRows(stored))
         {
-            if (item.Row is null) { warning ??= "значение вне строки таблицы пропущено"; continue; }
+            if (item.Row is null) { warning ??= "表格行之外的值已跳过"; continue; }
             var cells = new List<ObjectValue>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var cell in item.Row)
             {
-                if (cell.Id is null || cell.Value.Count == 0) { warning ??= "ячейка без Id или значения пропущена"; continue; }
-                if (!seen.Add(cell.Id)) { warning ??= "колонка " + cell.Id + " повторяется в строке"; continue; }
+                if (cell.Id is null || cell.Value.Count == 0) { warning ??= "缺少 Id 或值的单元格已跳过"; continue; }
+                if (!seen.Add(cell.Id)) { warning ??= "列 " + cell.Id + " 在行中重复"; continue; }
                 cells.Add(Value(cell, schema, types, parameter));
             }
             var keyCell = key is null ? null : cells.FirstOrDefault(cell => ParameterSchema.SameId(cell.Id, key));
@@ -347,7 +347,7 @@ public static class XDataV2
         {
             var rows = Tokens.ReadRows(stored).Where(item => item.Row != null).Select(item => new ObjectRow(item.Row!
                 .Where(cell => cell.Id != null && cell.Value.Count != 0)
-                .Select(cell => Untyped(cell.Id!, null, null, ObjectValueState.NotInSchema, cell.Value, "не описан в схеме")).ToArray(), null)).ToArray();
+                .Select(cell => Untyped(cell.Id!, null, null, ObjectValueState.NotInSchema, cell.Value, "未在架构中说明")).ToArray(), null)).ToArray();
             return new ObjectValue(id, parameter, type, state, rows, stored, rows, warning);
         }
         var text = string.Join(" ", stored.Select(value => FormatValue(value.Value)));
@@ -355,7 +355,7 @@ public static class XDataV2
     }
 
     private static string Codes(IReadOnlyList<DataValue> stored) =>
-        Tokens.IsBracket(stored[0], "{") ? "список" : string.Join(", ", stored.Select(value => value.TypeCode.ToString(CultureInfo.InvariantCulture)));
+        Tokens.IsBracket(stored[0], "{") ? "列表" : string.Join(", ", stored.Select(value => value.TypeCode.ToString(CultureInfo.InvariantCulture)));
 
     /// <summary>Lossless split of v2 values into pairs; unknown values are kept as nodes without an Id.</summary>
     internal static class Tokens

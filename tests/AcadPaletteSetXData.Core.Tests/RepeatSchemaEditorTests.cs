@@ -63,13 +63,13 @@ public sealed class RepeatSchemaEditorTests
         Assert.False(editor.HasErrors, string.Join("\n", editor.Issues.Select(issue => issue.Message)));
         Assert.True(editor.CanApply);
         // In the order of the schema: the new parameter follows the selected one (the first).
-        Assert.Equal("Используется: набор записей load, набор записей spec", editor.FindParameter("Spec_Name")!.ReferencesText);
+        Assert.Equal("使用于：记录集 load, 记录集 spec", editor.FindParameter("Spec_Name")!.ReferencesText);
 
         // A part without «=» stays in the box; the model keeps the last correct fields.
         item.FieldsText = "name=Spec_Name, count";
         Assert.Equal("name=Spec_Name, count", item.FieldsText);
         Assert.Equal(2, item.Model.Fields!.Count);
-        Assert.Contains(editor.Issues, issue => issue.Field == "fields" && issue.Message.Contains("«count»"));
+        Assert.Contains(editor.Issues, issue => issue.Field == "fields" && issue.Message.Contains("“count”"));
         Assert.False(editor.CanApply);
         item.FieldsText = "name=Spec_Name";
         Assert.False(editor.HasErrors);
@@ -83,9 +83,9 @@ public sealed class RepeatSchemaEditorTests
         var editor = Editor(Device("A", Spec(1, "1", "Шкаф", 1)));
         var name = editor.FindParameter("Spec_Name")!;
         Assert.Equal(0, name.UsageCount); // Objects store spec_1_Name, not Spec_Name.
-        Assert.Contains("набор записей spec", name.ReferencesText);
+        Assert.Contains("记录集 spec", name.ReferencesText);
         Assert.False(editor.DeleteParameter(name));
-        Assert.Contains("набор записей spec", editor.Status);
+        Assert.Contains("记录集 spec", editor.Status);
 
         name.Id = "Spec_Title";
         Assert.Equal("Spec_Title", editor.Draft.FindParameter("spec")!.Fields!.Single(field => field.Suffix == "Name").Parameter);
@@ -99,12 +99,12 @@ public sealed class RepeatSchemaEditorTests
         var editor = Editor(Device("A", Spec(1, "1", "Шкаф", 1)), Device("B", Spec(2, "2", "Кабель", 1)), Device("C"));
         var spec = editor.FindParameter("spec")!;
         Assert.Equal(2, spec.UsageCount);
-        Assert.Equal("Хранится в объектах чертежа: 2", spec.UsageText);
+        Assert.Equal("存储在图纸对象中：2", spec.UsageText);
         Assert.False(editor.DeleteParameter(spec));
-        Assert.Equal("Набор записей spec хранится в объектах чертежа (2) — удаление запрещено.", editor.Status);
+        Assert.Equal("记录集 spec 存储在图纸对象中 (2）— 禁止删除。", editor.Status);
         spec.Id = "specification";
         Assert.Equal("spec", spec.Model.Id);
-        Assert.Equal("Набор записей spec хранится в объектах чертежа (2) — менять Id нельзя.", editor.Status);
+        Assert.Equal("记录集 spec 存储在图纸对象中 (2）— 不可更改 Id。", editor.Status);
         spec.Id = "SPEC"; // Ids are case-insensitive: the stored records still match.
         Assert.Equal("SPEC", spec.Model.Id);
 
@@ -112,7 +112,7 @@ public sealed class RepeatSchemaEditorTests
         var conn = editor.FindParameter("conn")!;
         Assert.Equal(0, conn.UsageCount);
         Assert.False(editor.DeleteParameter(conn));
-        Assert.Contains("шаблон DEVICE", editor.Status);
+        Assert.Contains("模板 DEVICE", editor.Status);
         editor.SelectedTemplate = editor.FindTemplate("DEVICE");
         editor.RemoveFromTemplate(editor.SelectedTemplate!.Parameters.Single(parameter => parameter.Id == "conn"));
         Assert.True(editor.DeleteParameter(conn));

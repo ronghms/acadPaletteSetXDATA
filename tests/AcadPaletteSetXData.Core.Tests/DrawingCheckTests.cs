@@ -25,7 +25,7 @@ public sealed class DrawingCheckTests
             new EntityDataSnapshot("1B", "Line", Array.Empty<DataValue>(), Array.Empty<DataRecord>())
         });
         Assert.True(report.IsClean);
-        Assert.Equal(new[] { "Проверено объектов: 2; замечаний нет." }, report.Lines());
+        Assert.Equal(new[] { "已检查 2 个对象；无问题。" }, report.Lines());
         Assert.Empty(report.Targets(DrawingFix.All));
     }
 
@@ -41,8 +41,8 @@ public sealed class DrawingCheckTests
         Assert.Equal("9F", duplicate.Original);
         Assert.Equal(new[] { "1A0", "2B0" }, duplicate.Copies);
         Assert.Equal(new[] { "1A0", "2B0" }, report.Issues.Where(issue => issue.Kind == DrawingIssueKind.DuplicateDeviceId).Select(issue => issue.Handle));
-        Assert.Contains("  " + duplicate.DeviceId + ": сохраняет 9F, новый GUID — 1A0, 2B0", report.Lines());
-        Assert.Equal("Исправимо: дубли DEVICE_ID — объектов 2, Persist — объектов 0.", report.Lines().Last());
+        Assert.Contains("  " + duplicate.DeviceId + ": 保存 9F, 新 GUid — 1A0, 2B0", report.Lines());
+        Assert.Equal("可修正：DEVICE_ID 重复 2 个对象，Persist 0 个对象。", report.Lines().Last());
         Assert.Same(drawing.Snapshots[0], check.Fix(drawing.Snapshots[0], report, DrawingFix.Persist));
 
         var targets = report.Targets(DrawingFix.All);
@@ -68,17 +68,17 @@ public sealed class DrawingCheckTests
         });
         Assert.Contains(report.Issues, issue => issue.Kind == DrawingIssueKind.NotInSchema && issue.Handle == "1" && issue.Id == "Unknown_Id");
         Assert.Contains(report.Issues, issue => issue.Kind == DrawingIssueKind.UnknownEnumKey && issue.Id == "Materials/Mat_Category");
-        Assert.Contains(report.Issues, issue => issue.Kind == DrawingIssueKind.StringTooLong && issue.Handle == "2" && issue.Message.StartsWith("строка XDATA 260 байт", StringComparison.Ordinal));
+        Assert.Contains(report.Issues, issue => issue.Kind == DrawingIssueKind.StringTooLong && issue.Handle == "2" && issue.Message.StartsWith("行 XDATA 260 字节", StringComparison.Ordinal));
         Assert.Contains(report.Issues, issue => issue.Kind == DrawingIssueKind.LegacyData && issue.Handle == "3" && issue.Message.Contains("VELEC_MIGRATE"));
         Assert.Contains(report.Issues, issue => issue.Kind == DrawingIssueKind.TypeMismatch && issue.Handle == "4" && issue.Id == "Power");
         Assert.Contains(report.Issues, issue => issue.Kind == DrawingIssueKind.Format && issue.Handle == "4");
         var lines = report.Lines();
-        Assert.Contains("Данные вне схемы: 1", lines);
-        Assert.Contains("Ключи вне справочника: 1", lines);
-        Assert.Contains("Строки длиннее 255 байт: 1", lines);
-        Assert.Contains("Прежние форматы (VELEC_MIGRATE): 1", lines);
-        Assert.StartsWith("Проверено объектов: 4; замечаний: ", lines.Last());
-        Assert.EndsWith("объектов с замечаниями: 4.", lines.Last());
+        Assert.Contains("架构外数据: 1", lines);
+        Assert.Contains("字典外的键: 1", lines);
+        Assert.Contains("字符串长度超过 255 字节: 1", lines);
+        Assert.Contains("旧格式（VELEC_MIGRATE）: 1", lines);
+        Assert.StartsWith("已检查 4 个对象；问题 ", lines.Last());
+        Assert.EndsWith("项，涉及 4 个对象。", lines.Last());
         Assert.Empty(report.Targets(DrawingFix.All));
     }
 
@@ -105,7 +105,7 @@ public sealed class DrawingCheckTests
         var report = check.Run(drawing.Snapshots);
         Assert.Equal(new[] { "2", "3" }, report.StalePersist);
         Assert.Equal(new[] { "Name", "Name" }, report.Issues.Where(issue => issue.Kind == DrawingIssueKind.StalePersist).Select(issue => issue.Id));
-        Assert.Equal("Исправимо: дубли DEVICE_ID — объектов 0, Persist — объектов 2.", report.Lines().Last());
+        Assert.Equal("可修正：DEVICE_ID 重复 0 个对象，Persist 2 个对象。", report.Lines().Last());
         Assert.Same(drawing.Snapshots[1], check.Fix(drawing.Snapshots[1], report, DrawingFix.Duplicates));
 
         drawing.WriteEach(report.Targets(DrawingFix.Persist), snapshot => check.Fix(snapshot, report, DrawingFix.All));
@@ -132,8 +132,8 @@ public sealed class DrawingCheckTests
         var migrated = new SchemaMigration(schema, false, newGuid: Guids()).Migrate(Line("1")).After;
         var issues = new DrawingCheck(schema).Run(new[] { migrated, Line("2") }).Issues.Where(issue => issue.Kind == DrawingIssueKind.LegacyData).ToArray();
         Assert.Equal(new[] { "1", "2" }, issues.Select(issue => issue.Handle));
-        Assert.Equal("ESMT_LEP_v1.0: перенесено, исходные данные сохранены (удаление — VELEC_MIGRATE «Удалить»).", issues[0].Message);
-        Assert.Equal("ESMT_LEP_v1.0; перенесите командой VELEC_MIGRATE.", issues[1].Message);
+        Assert.Equal("ESMT_LEP_v1.0: 已迁移，原始数据已保留（删除请使用 VELEC_MIGRATE “删除”）。", issues[0].Message);
+        Assert.Equal("ESMT_LEP_v1.0；请使用 VELEC_MIGRATE 命令迁移。", issues[1].Message);
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public sealed class DrawingCheckTests
         Assert.Empty(drawing.WriteEach(new[] { "2" }, snapshot => new EntityDataSnapshot(snapshot.Handle, snapshot.EntityType, snapshot.XData.ToArray(), snapshot.Records)));
         Assert.Equal(1, drawing.Commits);
         var error = Assert.Throws<InvalidOperationException>(() => drawing.WriteEach(new[] { "1", "2" }, snapshot => drawing.Snapshots[1]));
-        Assert.Contains("другого объекта", error.Message);
+        Assert.Contains("另一对象", error.Message);
         Assert.Throws<InvalidOperationException>(() => drawing.WriteEach(new[] { "2" },
             snapshot => new EntityDataSnapshot("2", "Line", new[] { V(1001, DrawingNames.RegApp), V(1000, new string('Ж', 130)) }, Array.Empty<DataRecord>())));
         Assert.Equal(1, drawing.Commits);

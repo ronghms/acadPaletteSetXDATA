@@ -25,7 +25,7 @@ namespace AcadPaletteSetXData.AutoCAD;
 /// <summary><c>VELEC_SCHEMA_IMPORT</c>, <c>VELEC_SCHEMA_EXPORT</c> (TZXDATA 5.3) and <c>VELEC_SCHEMA_EDIT</c> (TZXDATA 9).</summary>
 public static class SchemaCommands
 {
-    private const string FileFilter = "Схема параметров (*.json)|*.json";
+    private const string FileFilter = "参数架构 (*.json)|*.json";
 
     /// <summary>
     /// The modal schema editor (TZXDATA 9). Edits go to a draft; «Применить» writes it to NOD in one transaction (one
@@ -42,10 +42,10 @@ public static class SchemaCommands
         {
             var cache = AutoCadSchemaCaches.For(document);
             var read = cache.Get().Read;
-            if (read.Issues.Count != 0) WriteLines(editor, read.Issues.Select(issue => "Чертёж: " + issue));
+            if (read.Issues.Count != 0) WriteLines(editor, read.Issues.Select(issue => "图纸：" + issue));
             if (read.IsDamaged)
             {
-                editor.WriteMessage("\nСхема в чертеже повреждена; восстановите её командой VELEC_SCHEMA_IMPORT (режим «Заменить»).\n");
+                editor.WriteMessage("\n图纸中的架构已损坏；请使用 VELEC_SCHEMA_IMPORT（“替换”模式）恢复。\n");
                 return;
             }
             var implied = editor.SelectImplied();
@@ -56,21 +56,21 @@ public static class SchemaCommands
             var window = new SchemaEditorWindow(model, AutoCadThemeSource.Read());
             if (CadHostApi.ShowModalWindow(window) != true)
             {
-                editor.WriteMessage("\nРедактор схемы закрыт; чертёж не изменён.\n");
+                editor.WriteMessage("\n架构编辑器已关闭；图纸未修改。\n");
                 return;
             }
 
             SchemaNodWriteResult result;
-            using (var transaction = new AutoCadSchemaNodTransaction(document, "VELEC_SCHEMA_EDIT", "Редактор схемы"))
+            using (var transaction = new AutoCadSchemaNodTransaction(document, "VELEC_SCHEMA_EDIT", "架构编辑器"))
             {
                 result = model.Apply(transaction);
             }
             cache.Invalidate();
             editor.WriteMessage(result.Changed
-                ? "\nСхема записана: объектов NOD {0}, удалено {1}; {2}. Отмена — одной командой U.\n"
-                : "\nСхема чертежа совпадает с черновиком; чертёж не изменён.\n", result.Written.Count, result.Erased.Count, model.Summary);
+                ? "\n架构已写入：NOD 对象 {0} 个，删除 {1} 个；{2}。输入 U 可一次撤销。\n"
+                : "\n图纸架构与草稿一致；图纸未修改。\n", result.Written.Count, result.Erased.Count, model.Summary);
         }
-        catch (System.Exception error) { editor.WriteMessage("\nСхема не записана: {0}\n", error.Message); }
+        catch (System.Exception error) { editor.WriteMessage("\n架构未写入：{0}\n", error.Message); }
     }
 
     [CommandMethod("VELEC_SCHEMA_IMPORT", CommandFlags.Modal)]
@@ -80,7 +80,7 @@ public static class SchemaCommands
         if (document == null) return;
         var editor = document.Editor;
         try { RunImport(document, editor); }
-        catch (System.Exception error) { editor.WriteMessage("\nИмпорт схемы не выполнен: {0}\n", error.Message); }
+        catch (System.Exception error) { editor.WriteMessage("\n架构导入失败：{0}\n", error.Message); }
     }
 
     [CommandMethod("VELEC_SCHEMA_EXPORT", CommandFlags.Modal)]
@@ -93,41 +93,41 @@ public static class SchemaCommands
         {
             var read = AutoCadSchemaCaches.For(document).Get().Read;
             WriteLines(editor, read.Issues.Select(issue => issue.ToString()));
-            if (read.IsDamaged) { editor.WriteMessage("\nСхема в чертеже повреждена; экспорт отменён.\n"); return; }
-            if (read.Schema is null) { editor.WriteMessage("\nВ чертеже нет схемы параметров (словарь {0}).\n", DrawingNames.NodRoot); return; }
+            if (read.IsDamaged) { editor.WriteMessage("\n图纸中的架构已损坏；导出已取消。\n"); return; }
+            if (read.Schema is null) { editor.WriteMessage("\n图纸中没有参数架构（字典 {0}）。\n", DrawingNames.NodRoot); return; }
 
-            var options = new PromptSaveFileOptions("\nСохранить схему") { Filter = FileFilter, InitialFileName = "schema.json" };
+            var options = new PromptSaveFileOptions("\n保存 架构") { Filter = FileFilter, InitialFileName = "schema.json" };
             var file = editor.GetFileNameForSave(options);
             if (file.Status != PromptStatus.OK) return;
             ParameterSchemaJson.WriteFile(file.StringResult, read.Schema);
-            editor.WriteMessage("\nСхема записана в {0}: параметров {1}, справочников {2}, шаблонов {3}.\n", file.StringResult,
+            editor.WriteMessage("\n架构已写入 {0}：参数 {1} 个，字典 {2} 个，模板 {3} 个。\n", file.StringResult,
                 read.Schema.Parameters.Count, read.Schema.Enums.Count, read.Schema.Templates.Count);
         }
-        catch (System.Exception error) { editor.WriteMessage("\nЭкспорт схемы не выполнен: {0}\n", error.Message); }
+        catch (System.Exception error) { editor.WriteMessage("\n架构导出失败：{0}\n", error.Message); }
     }
 
     private static void RunImport(Document document, Editor editor)
     {
-        var file = editor.GetFileNameForOpen(new PromptOpenFileOptions("\nФайл схемы") { Filter = FileFilter });
+        var file = editor.GetFileNameForOpen(new PromptOpenFileOptions("\n架构文件") { Filter = FileFilter });
         if (file.Status != PromptStatus.OK) return;
         var path = file.StringResult;
         var loaded = ParameterSchemaJson.LoadFile(path);
         WriteLines(editor, loaded.Issues.Select(issue => issue.ToString()));
-        if (loaded.Schema is null || loaded.HasErrors) { editor.WriteMessage("\nФайл содержит ошибки; схема не импортирована.\n"); return; }
+        if (loaded.Schema is null || loaded.HasErrors) { editor.WriteMessage("\n文件包含错误；架构未导入。\n"); return; }
 
         var cache = AutoCadSchemaCaches.For(document);
         var current = cache.Get().Read;
-        WriteLines(editor, current.Issues.Select(issue => "Чертёж: " + issue));
+        WriteLines(editor, current.Issues.Select(issue => "图纸：" + issue));
         SchemaImportMode mode;
         if (current.Schema is null) mode = SchemaImportMode.Replace;
         else if (current.IsDamaged)
         {
-            editor.WriteMessage("\nСхема в чертеже повреждена: доступен только режим «Заменить».\n");
+            editor.WriteMessage("\n图纸中的架构已损坏：仅可使用“替换”模式。\n");
             mode = SchemaImportMode.Replace;
         }
         else
         {
-            var choice = Keyword(editor, "\nРежим импорта", "Merge", ("Merge", "Объединить"), ("Replace", "Заменить"));
+            var choice = Keyword(editor, "\n导入模式", "Merge", ("Merge", "合并"), ("Replace", "替换"));
             if (choice is null) return;
             mode = choice == "Merge" ? SchemaImportMode.Merge : SchemaImportMode.Replace;
         }
@@ -140,36 +140,36 @@ public static class SchemaCommands
         WriteLines(editor, SchemaImportReport.Format(plan, issues, usage));
         if (issues.Any(issue => issue.Severity == SchemaIssueSeverity.Error))
         {
-            editor.WriteMessage("\nРезультат импорта содержит ошибки; схема не импортирована.\n");
+            editor.WriteMessage("\n导入结果包含错误；架构未导入。\n");
             return;
         }
-        if (Keyword(editor, "\nЗаписать схему в чертёж?", "No", ("Yes", "Да"), ("No", "Нет")) != "Yes") return;
+        if (Keyword(editor, "\n是否将架构写入图纸？", "No", ("Yes", "是"), ("No", "否")) != "Yes") return;
 
         SchemaNodWriteResult result;
-        using (var transaction = new AutoCadSchemaNodTransaction(document, "VELEC_SCHEMA_IMPORT", "Импорт схемы"))
+        using (var transaction = new AutoCadSchemaNodTransaction(document, "VELEC_SCHEMA_IMPORT", "导入架构"))
         {
             result = SchemaNodWriter.Write(transaction, plan.BuildResult(), SchemaNodInfo.Now(Path.GetFileName(path), mode));
         }
         cache.Invalidate();
         editor.WriteMessage(result.Changed
-            ? "\nСхема импортирована: записано объектов NOD {0}, удалено {1}. Отмена — одной командой U.\n"
-            : "\nСхема чертежа уже совпадает с файлом; чертёж не изменён.\n", result.Written.Count, result.Erased.Count);
+            ? "\n架构已导入：写入 NOD 对象 {0} 个，删除 {1} 个。输入 U 可一次撤销。\n"
+            : "\n图纸架构已与文件一致；图纸未修改。\n", result.Written.Count, result.Erased.Count);
     }
 
     /// <summary>TZXDATA 5.3: a type conflict in Merge is never applied silently.</summary>
     private static bool ResolveConflicts(Editor editor, SchemaImportPlan plan, SchemaUsage? usage)
     {
-        editor.WriteMessage("\nКонфликты типов: {0}.\n", plan.Conflicts.Count);
-        var all = Keyword(editor, "\nТипы параметров с конфликтом", "Keep", ("Keep", "Оставить"), ("Replace", "Заменить"), ("Each", "Поштучно"));
+        editor.WriteMessage("\n类型冲突：{0}。\n", plan.Conflicts.Count);
+        var all = Keyword(editor, "\n存在冲突的参数类型", "Keep", ("Keep", "保留"), ("Replace", "替换"), ("Each", "逐项"));
         if (all is null) return false;
         foreach (var conflict in plan.Conflicts)
         {
             var choice = all;
             if (all == "Each")
             {
-                var used = usage is null ? "" : " (объектов: " + usage.Count(SchemaSection.Parameter, conflict.Id) + ")";
-                choice = Keyword(editor, "\n" + conflict.Id + ": в чертеже " + conflict.OldType + ", в файле " + conflict.NewType + used,
-                    "Keep", ("Keep", "Оставить"), ("Replace", "Заменить"));
+                var used = usage is null ? "" : " (个对象: " + usage.Count(SchemaSection.Parameter, conflict.Id) + ")";
+                choice = Keyword(editor, "\n" + conflict.Id + ": 在图纸中 " + conflict.OldType + ", 在文件中 " + conflict.NewType + used,
+                    "Keep", ("Keep", "保留"), ("Replace", "替换"));
                 if (choice is null) return false;
             }
             conflict.Resolution = choice == "Replace" ? TypeConflictResolution.Replace : TypeConflictResolution.Keep;

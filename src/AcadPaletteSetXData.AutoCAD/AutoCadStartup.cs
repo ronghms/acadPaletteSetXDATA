@@ -79,7 +79,7 @@ internal static class AutoCadStartup
         if (Tracing && reason != lastWaitReason)
         {
             lastWaitReason = reason;
-            Trace(who + ": " + (reason == null ? "AutoCAD готов" : "ожидание — " + reason));
+            Trace(who + ": " + (reason == null ? "AutoCAD 已就绪" : "等待 — " + reason));
         }
         return reason == null;
     }
@@ -98,13 +98,13 @@ internal static class AutoCadStartup
     private static void OnDocumentCreateStarted(object sender, DocumentCollectionEventArgs args)
     {
         Readiness.DocumentCreateStarted();
-        Trace("чертёж открывается");
+        Trace("图纸正在打开");
     }
 
     private static void OnDocumentCreateFinished(object sender, DocumentCollectionEventArgs args)
     {
         Readiness.DocumentCreateFinished();
-        Trace("чертёж открыт или открытие отменено");
+        Trace("图纸已打开或打开操作已取消");
     }
 #endif
 }

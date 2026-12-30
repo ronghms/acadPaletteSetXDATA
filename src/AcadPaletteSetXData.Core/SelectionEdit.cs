@@ -88,7 +88,7 @@ public sealed class SelectionEdit : EventArgs
     /// a formula without <c>Persist</c> is not read). A stored row is kept.
     /// </summary>
     public static SelectionEdit AddCalculated(string id) =>
-        new SelectionEdit(SelectionEditKind.AddCalculated, string.IsNullOrEmpty(id) ? throw new ArgumentException("Id не задан.", nameof(id)) : id);
+        new SelectionEdit(SelectionEditKind.AddCalculated, string.IsNullOrEmpty(id) ? throw new ArgumentException("未指定 id.", nameof(id)) : id);
 
     /// <summary>
     /// Adds a record to the <c>Repeat</c> <paramref name="collection"/> of every object (issue #61): the number is the last
@@ -113,7 +113,7 @@ public sealed class SelectionEdit : EventArgs
             Offset = offset == 1 || offset == -1 ? offset : throw new ArgumentOutOfRangeException(nameof(offset)),
         };
 
-    private static string Required(string id) => string.IsNullOrEmpty(id) ? throw new ArgumentException("Id не задан.", nameof(id)) : id;
+    private static string Required(string id) => string.IsNullOrEmpty(id) ? throw new ArgumentException("未指定 id.", nameof(id)) : id;
 
     private static string Text(object? value) => value is null ? "" : XDataV2.FormatValue(value);
 }

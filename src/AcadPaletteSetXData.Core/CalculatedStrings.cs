@@ -107,7 +107,7 @@ public sealed class FormulaSet
                 : string.IsNullOrEmpty(format) ? Array.Empty<FormatFragment>() : CalculatedFormat.Parse(format!, out error);
             error ??= expression?.Error;
             var formula = new Formula(parameter, format, fragments, expression);
-            if (string.IsNullOrEmpty(format)) formula.AddError("не задан format");
+            if (string.IsNullOrEmpty(format)) formula.AddError("未设置 format");
             if (error != null) formula.AddError(error);
             set.byId.Add(parameter.Id, formula);
             parsed.Add(formula);
@@ -120,14 +120,14 @@ public sealed class FormulaSet
                 var name = Reference(fragment);
                 if (!schema.Parameters.TryGetValue(fragment.Reference!, out var target))
                 {
-                    if (fragment.UseKey) formula.AddError(name + ": модификатор :key применим только к Enum");
+                    if (fragment.UseKey) formula.AddError(name + ": :key 修饰符仅适用于 Enum");
                     else if (!EntityProperties.IsGeometryId(fragment.Reference!)) formula.AddUnresolved(fragment);
                     continue;
                 }
                 var kind = types.Find(target.Type)?.Kind;
-                if (kind == ParameterKind.Table) { formula.AddError("таблица " + target.Id + " не подставляется в " + name); continue; }
-                if (kind == ParameterKind.Repeat) { formula.AddError("набор записей " + target.Id + " не подставляется в " + name + "; укажите поле записи, например " + target.Id + "_1_" + (target.Fields?.FirstOrDefault()?.Suffix ?? "field")); continue; }
-                if (fragment.UseKey && kind != ParameterKind.Enum) formula.AddError(name + ": модификатор :key применим только к Enum");
+                if (kind == ParameterKind.Table) { formula.AddError("表格 " + target.Id + " 不能代入到 " + name); continue; }
+                if (kind == ParameterKind.Repeat) { formula.AddError("记录集 " + target.Id + " 不能代入到 " + name + "；请指定记录字段，例如 " + target.Id + "_1_" + (target.Fields?.FirstOrDefault()?.Suffix ?? "field")); continue; }
+                if (fragment.UseKey && kind != ParameterKind.Enum) formula.AddError(name + ": :key 修饰符仅适用于 Enum");
                 formula.AddReference(target.Id!);
                 if (!set.direct.TryGetValue(target.Id!, out var list)) set.direct.Add(target.Id!, list = new List<Formula>());
                 if (!list.Contains(formula)) list.Add(formula);
@@ -137,7 +137,7 @@ public sealed class FormulaSet
         // A formula that uses an erroneous one shows its error too: the referenced text is not a valid result.
         foreach (var formula in set.order.Where(formula => !formula.InCycle))
             foreach (var reference in formula.References)
-                if (set.Find(reference) is Formula used && used.IsError) formula.AddError("зависит от ошибочного параметра " + used.Id);
+                if (set.Find(reference) is Formula used && used.IsError) formula.AddError("依赖于错误的参数 " + used.Id);
         return set;
     }
 
@@ -182,7 +182,7 @@ public sealed class FormulaSet
                 order.Add(item);
                 if (!cycle) continue;
                 item.InCycle = true;
-                item.AddError("циклическая ссылка: " + string.Join(" → ", CyclePath(item, members)));
+                item.AddError("循环引用：" + string.Join(" → ", CyclePath(item, members)));
             }
             component++;
         }
@@ -252,7 +252,7 @@ public sealed class CalculatedValue
 public sealed class ObjectCalculation
 {
     /// <summary>The value of a group of objects whose results differ (TZXDATA 7.3).</summary>
-    public const string Various = "Разное";
+    public const string Various = "混合";
 
     private readonly ParameterTypeRegistry types;
     private readonly CultureInfo culture;
@@ -326,9 +326,9 @@ public sealed class ObjectCalculation
             if (!IsUsed(result.Id) && !result.Formula.References.Any(id => ids.Contains(id) || IsUsed(id) || changes.ContainsKey(id)) &&
                 !result.Formula.Fragments.Any(fragment => fragment.Reference != null && EntityValue(fragment) != null)) continue;
             ids.Add(result.Id);
-            shown.Add(result.Id + " = «" + result.Text + "»" + (result.IsError ? " !" : result.IsStale ? " *" : ""));
+            shown.Add(result.Id + " = “" + result.Text + "”" + (result.IsError ? " !" : result.IsStale ? " *" : ""));
         }
-        return Handle + ": " + (shown.Count == 0 ? "формул нет" : string.Join("; ", shown));
+        return Handle + ": " + (shown.Count == 0 ? "无公式" : string.Join("; ", shown));
     }
 
     /// <summary>
@@ -338,7 +338,7 @@ public sealed class ObjectCalculation
     public IReadOnlyList<CalculatedValue> SetValue(string id, object? value)
     {
         if (id is null) throw new ArgumentNullException(nameof(id));
-        if (Formulas.Find(id) != null) throw new ArgumentException("Параметр " + id + " вычисляется (CalculatedString) и не задаётся вручную.", nameof(id));
+        if (Formulas.Find(id) != null) throw new ArgumentException("参数 " + id + " 为计算值（CalculatedString），不能手动设置。", nameof(id));
         changes[id] = value;
         return Recalculate(Formulas.Dependents(id));
     }
@@ -388,7 +388,7 @@ public sealed class ObjectCalculation
         if (value is null) return "";
         switch ((types ?? ParameterTypeRegistry.Default).Find(parameter.Type)?.Kind)
         {
-            case ParameterKind.Boolean when value is bool flag: return flag ? "Да" : "Нет";
+            case ParameterKind.Boolean when value is bool flag: return flag ? "是" : "否";
             case ParameterKind.Double when value is double number:
                 var precision = parameter.Editor?.Precision;
                 return precision is int digits && digits >= 0 && digits <= 15
@@ -414,8 +414,8 @@ public sealed class ObjectCalculation
             var failed = formula.IsError ? null : formula.References.Select(Formulas.Find).OfType<Formula>()
                 .FirstOrDefault(used => used.Component != formula.Component && results.TryGetValue(used.Id, out var result) && result.EvaluationError != null);
             var missing = formula.Unresolved.FirstOrDefault(fragment => EntityValue(fragment) is null);
-            var error = failed != null ? "зависит от ошибочного параметра " + failed.Id
-                : missing != null ? "неизвестная ссылка " + FormulaSet.Reference(missing) : null;
+            var error = failed != null ? "依赖于错误的参数 " + failed.Id
+                : missing != null ? "未知引用 " + FormulaSet.Reference(missing) : null;
             var computed = failed != null || formula.IsExpression && error != null ? FormulaExpression.ErrorText
                 : formula.IsExpression ? Calculate(formula, out error) : Evaluate(formula);
             var value = new CalculatedValue(formula, computed, stored != null && !stored.IsTable && stored.Value is string text ? text : null, error);

@@ -33,7 +33,7 @@ public sealed class RepeatPropertyGridTests
             Assert.Equal(new[] { "Общие", "Спецификация", "Соединения" }, grid.Roots.Select(row => row.Caption));
             var spec = Node(grid, "spec");
             Assert.Same(grid.Roots[1], spec); // The only collection of its group is the group itself.
-            Assert.Equal("2 записи", spec.Value);
+            Assert.Equal("2 记录", spec.Value);
             Assert.Equal("●", spec.StateText);
             Assert.True(spec.ShowAdd && spec.CanAdd && spec.ShowRemoveLast && spec.CanRemoveLast);
             Assert.Equal(new[] { "Спецификация №1", "Спецификация №2" }, spec.Children.Select(row => row.Caption));
@@ -53,7 +53,7 @@ public sealed class RepeatPropertyGridTests
 
             // A collection of the template without records: «0 записей», nothing to remove.
             var conn = Node(grid, "conn");
-            Assert.Equal("0 записей", conn.Value);
+            Assert.Equal("0 记录", conn.Value);
             Assert.Equal("○", conn.StateText);
             Assert.Empty(conn.Children);
             Assert.True(conn.CanAdd);
@@ -80,7 +80,7 @@ public sealed class RepeatPropertyGridTests
             var count = Row(grid, "spec_1_col");
             count.EditText = " ";
             Assert.False(grid.Commit(count));
-            Assert.Contains("не может быть пустым", grid.Message);
+            Assert.Contains("值不能为空", grid.Message);
             Assert.Equal(new object?[] { 2.0 }, drawing.Stored("spec_1_col"));
             Assert.Equal(1, drawing.Commits);
         }
@@ -95,9 +95,9 @@ public sealed class RepeatPropertyGridTests
         {
             var spec = Node(grid, "spec");
             Assert.True(spec.IsMixed);
-            Assert.Equal("Разное", spec.Value);
+            Assert.Equal("混合", spec.Value);
             Assert.Equal("", Item(grid, "spec", 1).Note);
-            Assert.Equal("есть в 1 из 2 объектов", Item(grid, "spec", 2).Note);
+            Assert.Equal("有 在 1 从 2 个对象", Item(grid, "spec", 2).Note);
 
             Assert.True(grid.AddRow(spec)); // «+ Добавить» of a collection adds a record.
             Assert.Equal(new object?[] { "", null }, drawing.Stored("spec_3_pos")); // A: 1, 2 → 3.
@@ -114,7 +114,7 @@ public sealed class RepeatPropertyGridTests
             // Every record is removed: the collection of the template stays with «0 записей».
             Assert.True(grid.RemoveLastItem(Node(grid, "spec")));
             Assert.True(grid.RemoveLastItem(Node(grid, "spec")));
-            Assert.Equal("0 записей", Node(grid, "spec").Value);
+            Assert.Equal("0 记录", Node(grid, "spec").Value);
             Assert.False(Node(grid, "spec").CanRemoveLast);
             Assert.False(grid.RemoveLastItem(Node(grid, "spec")));
             Assert.Equal(4, drawing.Commits);
@@ -180,7 +180,7 @@ public sealed class RepeatPropertyGridTests
             Assert.True(grid.AddParameter("spec"));
             Assert.Equal(new object?[] { "" }, drawing.Stored("spec_1_pos"));
             var spec = Node(grid, "spec");
-            Assert.Equal("1 запись", spec.Value);
+            Assert.Equal("1 记录", spec.Value);
             Assert.Equal("spec_1_pos", grid.SelectedRow?.Id);
             Assert.DoesNotContain(grid.AvailableParameters, option => option.Key == "spec");
         }
@@ -189,12 +189,12 @@ public sealed class RepeatPropertyGridTests
     [Fact]
     public void ItemsTextAgreesWithTheNumber()
     {
-        Assert.Equal("0 записей", PropertyGridViewModel.ItemsText(0));
-        Assert.Equal("1 запись", PropertyGridViewModel.ItemsText(1));
-        Assert.Equal("3 записи", PropertyGridViewModel.ItemsText(3));
-        Assert.Equal("5 записей", PropertyGridViewModel.ItemsText(5));
-        Assert.Equal("11 записей", PropertyGridViewModel.ItemsText(11));
-        Assert.Equal("21 запись", PropertyGridViewModel.ItemsText(21));
-        Assert.Equal("112 записей", PropertyGridViewModel.ItemsText(112));
+        Assert.Equal("0 记录", PropertyGridViewModel.ItemsText(0));
+        Assert.Equal("1 记录", PropertyGridViewModel.ItemsText(1));
+        Assert.Equal("3 记录", PropertyGridViewModel.ItemsText(3));
+        Assert.Equal("5 记录", PropertyGridViewModel.ItemsText(5));
+        Assert.Equal("11 记录", PropertyGridViewModel.ItemsText(11));
+        Assert.Equal("21 记录", PropertyGridViewModel.ItemsText(21));
+        Assert.Equal("112 记录", PropertyGridViewModel.ItemsText(112));
     }
 }

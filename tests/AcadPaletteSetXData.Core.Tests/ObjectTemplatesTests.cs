@@ -27,7 +27,7 @@ public sealed class ObjectTemplatesTests
         {
             Assert.True(grid.NeedsTemplate);
             Assert.True(grid.CanEdit);
-            Assert.Equal("нет", grid.TemplateText);
+            Assert.Equal("没有", grid.TemplateText);
             Assert.False(grid.HasTemplate);
             Assert.False(grid.HasDefaults);
             // EntityTypes: only the templates of BlockReference are offered.
@@ -108,7 +108,7 @@ public sealed class ObjectTemplatesTests
             Assert.All(drawing.Snapshots.Select(drawing.Read), item => Assert.Null(item.Template));
             Assert.Equal(id, drawing.Read(drawing.Snapshots[0]).DeviceId);
             Assert.Equal(new object[] { "Щит", "Щит" }, drawing.Stored("Device_Class"));
-            Assert.Equal("нет", grid.TemplateText);
+            Assert.Equal("没有", grid.TemplateText);
             Assert.False(grid.HasTemplate);
             Assert.False(grid.AssignTemplate("")); // Nothing to remove.
             Assert.Throws<KeyNotFoundException>(() => Row(grid, "Poles")); // Only stored values are shown.
@@ -152,7 +152,7 @@ public sealed class ObjectTemplatesTests
             Assert.False(mixedGrid.AssignTemplate("DEVICE"));
             // The patch checks the filter too: one wrong object cancels the whole transaction (TZXDATA 6.3).
             Assert.False(selection.RequestEdit(SelectionEdit.SetTemplate("DEVICE")));
-            Assert.Contains("не применяется к типу Line", mixedGrid.Message);
+            Assert.Contains("不适用于类型 Line", mixedGrid.Message);
             Assert.True(mixedGrid.HasError);
             Assert.Equal(0, mixed.Commits);
             Assert.All(mixed.Snapshots, snapshot => Assert.Equal(XDataFormat.None, mixed.Read(snapshot).Format));
@@ -262,7 +262,7 @@ public sealed class ObjectTemplatesTests
 
         var motors = new TemplateApply(cache.Schema, cache.Get(new[] { WithId("A", Guid.NewGuid().ToString(), "MOTOR"), Object("B", "MOTOR") }));
         Assert.Equal("MOTOR", motors.Current);
-        Assert.Equal(new[] { "1. Устройство (DEVICE)", "2. Электродвигатель (MOTOR) *", "-. Без шаблона" }, motors.Lines());
+        Assert.Equal(new[] { "1. Устройство (DEVICE)", "2. Электродвигатель (MOTOR) *", "-. 无模板" }, motors.Lines());
         Assert.Equal("", motors.Parse(TemplateApply.None));
         Assert.Equal(1, motors.Changes("MOTOR")); // B has no DEVICE_ID yet.
         Assert.Equal(2, motors.Changes("DEVICE"));

@@ -18,11 +18,11 @@ public sealed class PaletteViewModel : INotifyPropertyChanged
         Grid = new PropertyGridViewModel(Selection, settings: Settings);
         Tabs = Array.AsReadOnly(new[]
         {
-            new PaletteTab("Свойства", "Свойства объектов", "", Grid),
-            new PaletteTab("XDATA", "Расширенные данные", "", Selection),
-            new PaletteTab("Команды", "Управление панелью",
-                "Введите XDATAPALETTE в командной строке AutoCAD, чтобы показать или скрыть панель."),
-            new PaletteTab("Навигатор", "Навигатор объектов", "", Navigator)
+            new PaletteTab("特性", "对象特性", "", Grid),
+            new PaletteTab("XDATA", "扩展数据", "", Selection),
+            new PaletteTab("命令", "面板管理",
+                "输入 XDATAPALETTE 在 AutoCAD 命令行, 以显示或隐藏面板。"),
+            new PaletteTab("导航器", "对象导航器", "", Navigator)
         });
     }
 

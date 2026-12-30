@@ -33,18 +33,18 @@ public sealed partial class XDataPatch
 
     private EntityDataSnapshot ApplyV2(EntityDataSnapshot snapshot, SelectionEdit edit, ObjectValues? values)
     {
-        var schema = this.schema?.Schema != null ? this.schema : throw new InvalidOperationException("Схема параметров не загружена; выполните VELEC_SCHEMA_IMPORT.");
+        var schema = this.schema?.Schema != null ? this.schema : throw new InvalidOperationException("未加载参数架构；请执行 VELEC_SCHEMA_IMPORT。");
         var xdata = snapshot.XData;
         var app = XDataV2.FindApp(xdata);
         var format = values != null && ReferenceEquals(values.XData, xdata) ? values.Format : XDataV2.FormatOf(xdata);
-        var name = "Объект " + snapshot.Handle + ": ";
+        var name = "对象 " + snapshot.Handle + ": ";
         // The recalculation goes over a whole drawing: objects without v2 values are not errors.
         if (edit.Kind == SelectionEditKind.RecalculatePersisted && format != XDataFormat.V2) return snapshot;
         // Only objects with a template have defaults (TZXDATA 6.2, 6.6).
         if (edit.Kind == SelectionEditKind.CommitDefaults && format == XDataFormat.None) return snapshot;
-        if (format == XDataFormat.V1) throw new InvalidOperationException(name + "XDATA в формате v1; сначала выполните миграцию в v2.");
-        if (format == XDataFormat.Newer) throw new InvalidOperationException(name + "XDATA записан более новой версией формата; только чтение.");
-        if (app != null && app.Value.Others) throw new InvalidOperationException(name + "XDATA " + DrawingNames.RegApp + " повторяется; запись отменена.");
+        if (format == XDataFormat.V1) throw new InvalidOperationException(name + "XDATA 为 v1 格式；请先迁移到 v2。");
+        if (format == XDataFormat.Newer) throw new InvalidOperationException(name + "XDATA 由更新版本的格式写入；只读。");
+        if (app != null && app.Value.Others) throw new InvalidOperationException(name + "XDATA " + DrawingNames.RegApp + " 重复；记录已取消。");
 
         // An empty section (only its 1001) gets the format version, as a new one.
         var header = app != null && format != XDataFormat.None;
@@ -53,7 +53,7 @@ public sealed partial class XDataPatch
         else
         {
             nodes = XDataV2.Tokens.ReadPairs(xdata, app!.Value.Start + 2, app.Value.End, out var damaged);
-            if (damaged) throw new InvalidOperationException(name + "незакрытый или лишний список XDATA; запись отменена.");
+            if (damaged) throw new InvalidOperationException(name + "XDATA 列表未闭合或多余；记录已取消。");
         }
 
         // Persist results are recalculated from the cached values of the object, without parsing XDATA again.
@@ -81,7 +81,7 @@ public sealed partial class XDataPatch
             }
             case SelectionEditKind.RemoveParameter:
                 if (ParameterSchema.ReservedIds.Contains(edit.Field, StringComparer.OrdinalIgnoreCase))
-                    throw new ArgumentException("Системный Id " + edit.Field + " не удаляется этой операцией.", nameof(edit));
+                    throw new ArgumentException("系统 Id " + edit.Field + " 此操作不会删除。", nameof(edit));
                 nodes.RemoveAll(node => ParameterSchema.SameId(node.Id, edit.Field));
                 if (schema.Formulas.Find(edit.Field) is null && UpdatesPersisted(edit.Field))
                     recalculated = (calculation = Calculation()).SetValue(edit.Field, null);
@@ -94,10 +94,10 @@ public sealed partial class XDataPatch
                 else
                 {
                     if (!schema.Templates.TryGetValue(edit.Field, out var template))
-                        throw new InvalidOperationException("Шаблон " + edit.Field + " не описан в схеме.");
+                        throw new InvalidOperationException("模板 " + edit.Field + " 未在架构中说明。");
                     // EntityTypes filters the objects of a template (TZXDATA 4.4); a wrong one in a group cancels the operation.
                     if (!template.Accepts(snapshot.EntityType))
-                        throw new InvalidOperationException(name + "шаблон " + template.Id + " не применяется к типу " + snapshot.EntityType +
+                        throw new InvalidOperationException(name + "模板 " + template.Id + " 不适用于类型 " + snapshot.EntityType +
                             " (" + string.Join(", ", template.EntityTypes!) + ").");
                     // Changing the template keeps all values (TZXDATA 6.6); a new object gets its DEVICE_ID (6.4).
                     if (!nodes.Any(node => ParameterSchema.SameId(node.Id, XDataV2.DeviceIdKey)))
@@ -125,14 +125,14 @@ public sealed partial class XDataPatch
             case SelectionEditKind.AddCalculated:
             {
                 var formula = schema.Formulas.Find(edit.Field)
-                    ?? throw new InvalidOperationException("Параметр " + edit.Field + " не является CalculatedString схемы.");
+                    ?? throw new InvalidOperationException("参数 " + edit.Field + " 不是架构的 CalculatedString。");
                 if (nodes.Any(node => ParameterSchema.SameId(node.Id, formula.Id))) break;
                 var computed = Calculation().Find(formula.Id);
                 // An erroneous result is not written (TZXDATA 7.4): the empty row is filled by the next recalculation.
                 var text = formula.Persist && computed != null && !computed.IsError ? computed.Text : "";
                 if (ParameterTypeRegistry.Utf8Length(text) > ParameterTypeRegistry.MaxStringBytes)
-                    throw new InvalidOperationException(name + "результат " + formula.Id + " (Persist) длиннее " + ParameterTypeRegistry.MaxStringBytes +
-                        " байт UTF-8; операция отменена.");
+                    throw new InvalidOperationException(name + "结果 " + formula.Id + " (Persist) 长于 " + ParameterTypeRegistry.MaxStringBytes +
+                        " 字节 UTF-8；操作已取消。");
                 Set(nodes, Pair(formula.Id, new DataValue(1000, text)));
                 break;
             }
@@ -153,7 +153,7 @@ public sealed partial class XDataPatch
                 }
                 break;
             }
-            default: throw new ArgumentException("Неизвестная операция.", nameof(edit));
+            default: throw new ArgumentException("未知操作。", nameof(edit));
         }
         if (calculation != null && recalculated != null)
             WritePersisted(nodes, recalculated, edit.Kind == SelectionEditKind.Parameter, calculation.Template, schema, name);
@@ -163,9 +163,9 @@ public sealed partial class XDataPatch
         if (edit.Kind == SelectionEditKind.AddItem && XDataV2.EstimateSize(rebuilt.XData) is int size && size > XDataV2.MaxXDataBytes)
         {
             var repeat = schema.Parameters.FindRepeat(edit.Field)!;
-            throw new InvalidOperationException(name + "запись «" + RepeatItems.Caption(repeat, LastNumber(nodes, repeat)) + "» не помещается в XDATA (оценка " +
-                size.ToString(CultureInfo.InvariantCulture) + " из " + XDataV2.MaxXDataBytes.ToString(CultureInfo.InvariantCulture) +
-                " байт); новая запись не добавлена ни к одному объекту.");
+            throw new InvalidOperationException(name + "记录 “" + RepeatItems.Caption(repeat, LastNumber(nodes, repeat)) + "”超出 XDATA 容量（估计 " +
+                size.ToString(CultureInfo.InvariantCulture) + " 从 " + XDataV2.MaxXDataBytes.ToString(CultureInfo.InvariantCulture) +
+                " 字节）；未向任何对象添加新记录。");
         }
         return rebuilt;
     }
@@ -187,7 +187,7 @@ public sealed partial class XDataPatch
     private (string Id, object Value) SetParameter(List<Node> nodes, SelectionEdit edit, SchemaSnapshot schema)
     {
         if (ParameterSchema.ReservedIds.Contains(edit.Field, StringComparer.OrdinalIgnoreCase))
-            throw new ArgumentException("Системный Id " + edit.Field + " задаётся отдельной операцией.", nameof(edit));
+            throw new ArgumentException("系统 Id " + edit.Field + " 由单独操作设置。", nameof(edit));
         var (parameter, type) = Scalar(edit.Field, schema);
         var value = Convert(parameter, type, edit.Data!, schema);
         Set(nodes, Pair(parameter.Id!, type.ToXData(value)));
@@ -223,8 +223,8 @@ public sealed partial class XDataPatch
             var stored = nodes.Any(node => ParameterSchema.SameId(node.Id, result.Id));
             if (!stored && !sourceSet && templateParameters?.Any(item => ParameterSchema.SameId(item.Id, result.Id)) != true) continue;
             if (ParameterTypeRegistry.Utf8Length(result.Text) > ParameterTypeRegistry.MaxStringBytes)
-                throw new InvalidOperationException(name + "результат " + result.Id + " (Persist) длиннее " + ParameterTypeRegistry.MaxStringBytes +
-                    " байт UTF-8; операция отменена.");
+                throw new InvalidOperationException(name + "结果 " + result.Id + " (Persist) 长于 " + ParameterTypeRegistry.MaxStringBytes +
+                    " 字节 UTF-8；操作已取消。");
             Set(nodes, Pair(result.Id, new DataValue(1000, result.Text)));
         }
     }
@@ -232,12 +232,12 @@ public sealed partial class XDataPatch
     private void EditTable(List<Node> nodes, SelectionEdit edit, SchemaSnapshot schema, string name)
     {
         if (!schema.Parameters.TryGetValue(edit.Table, out var table) || types.Find(table.Type)?.Kind != ParameterKind.Table)
-            throw new InvalidOperationException("Параметр " + edit.Table + " не является таблицей схемы.");
-        var key = XDataV2.KeyColumn(table, schema, types) ?? throw new InvalidOperationException("У таблицы " + table.Id + " нет ключевой колонки.");
+            throw new InvalidOperationException("参数 " + edit.Table + " 不是架构表格。");
+        var key = XDataV2.KeyColumn(table, schema, types) ?? throw new InvalidOperationException("表格的 " + table.Id + " 没有键列。");
         var index = nodes.FindIndex(node => ParameterSchema.SameId(node.Id, table.Id));
         var stored = index < 0 ? null : nodes[index].Value;
         if (stored != null && !(stored.Count >= 2 && XDataV2.Tokens.IsBracket(stored[0], "{") && XDataV2.Tokens.IsBracket(stored[stored.Count - 1], "}")))
-            throw new InvalidOperationException(name + "значение " + table.Id + " не является списком строк Table; удалите его или исправьте.");
+            throw new InvalidOperationException(name + "值 " + table.Id + " 不是 Table 的字符串列表；请删除或修正。");
         var items = stored is null ? new List<XDataV2.Tokens.RowItem>() : XDataV2.Tokens.ReadRows(stored);
         bool Matches(XDataV2.Tokens.RowItem item, string rowKey) => item.Row != null && RowKey(item.Row, key) == rowKey;
 
@@ -251,9 +251,9 @@ public sealed partial class XDataPatch
             {
                 var cells = new List<Node>();
                 foreach (var cell in edit.Cells) Set(cells, Cell(table, cell.Key, cell.Value, schema));
-                var rowKey = RowKey(cells, key) ?? throw new ArgumentException("Новая строка " + table.Id + " должна содержать ключ " + key + ".", nameof(edit));
+                var rowKey = RowKey(cells, key) ?? throw new ArgumentException("新行 " + table.Id + " 必须包含键 " + key + ".", nameof(edit));
                 if (items.Any(item => Matches(item, rowKey)))
-                    throw new InvalidOperationException(name + "строка " + table.Id + " с ключом \"" + rowKey + "\" уже есть.");
+                    throw new InvalidOperationException(name + "行 " + table.Id + " 键为 \"" + rowKey + "\" 已存在.");
                 items.Add(Row(cells));
                 break;
             }
@@ -292,7 +292,7 @@ public sealed partial class XDataPatch
     private Node Cell(SchemaParameter table, string column, object value, SchemaSnapshot schema)
     {
         if (table.Columns?.Any(id => ParameterSchema.SameId(id, column)) != true)
-            throw new InvalidOperationException(column + " не является колонкой таблицы " + table.Id + ".");
+            throw new InvalidOperationException(column + " 不是表格的列 " + table.Id + ".");
         var (parameter, type) = Scalar(column, schema);
         return Pair(parameter.Id!, type.ToXData(Convert(parameter, type, value, schema)));
     }
@@ -300,17 +300,17 @@ public sealed partial class XDataPatch
     private (SchemaParameter Parameter, IParameterType Type) Scalar(string id, SchemaSnapshot schema)
     {
         if (!schema.Parameters.TryGetValue(id, out var parameter))
-            throw new InvalidOperationException("Параметр " + id + " не описан в схеме; доступно только удаление.");
-        var type = types.Find(parameter.Type) ?? throw new InvalidOperationException("Тип \"" + parameter.Type + "\" параметра " + id + " не поддерживается.");
-        if (type.Kind == ParameterKind.Table) throw new InvalidOperationException("Таблица " + id + " изменяется по строкам.");
-        if (type.Kind == ParameterKind.CalculatedString) throw new InvalidOperationException("Параметр " + id + " вычисляется (CalculatedString) и не задаётся вручную.");
+            throw new InvalidOperationException("参数 " + id + " 未在架构中说明；仅允许删除。");
+        var type = types.Find(parameter.Type) ?? throw new InvalidOperationException("类型 \"" + parameter.Type + "\" 参数 " + id + " 不支持.");
+        if (type.Kind == ParameterKind.Table) throw new InvalidOperationException("表格 " + id + " 按行修改。");
+        if (type.Kind == ParameterKind.CalculatedString) throw new InvalidOperationException("参数 " + id + " 为计算值（CalculatedString），不能手动设置。");
         return (parameter, type);
     }
 
     private static object Convert(SchemaParameter parameter, IParameterType type, object value, SchemaSnapshot schema)
     {
         var error = Check(parameter, type, value, schema.Schema!, out var converted);
-        if (error != null) throw new InvalidOperationException("Параметр " + parameter.Id + ": " + error + ".");
+        if (error != null) throw new InvalidOperationException("参数 " + parameter.Id + ": " + error + ".");
         return converted;
     }
 

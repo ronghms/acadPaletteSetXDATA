@@ -21,7 +21,7 @@ namespace AcadPaletteSetXData.UI;
 public partial class SchemaEditorWindow : Window
 {
     private static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
-    private const string FileFilter = "Схема параметров (*.json)|*.json";
+    private const string FileFilter = "参数架构 (*.json)|*.json";
     private const string Reference = "@@[";
     private readonly SchemaEditorViewModel model;
     private bool closingConfirmed;
@@ -88,7 +88,7 @@ public partial class SchemaEditorWindow : Window
     {
         CommitFocusedText();
         // The question goes through model.Confirm like the other questions of the draft (a test replaces the message box).
-        return !model.IsDirty || (model.Confirm ?? AskUser)("Черновик схемы изменён. Закрыть редактор без записи в чертёж?");
+        return !model.IsDirty || (model.Confirm ?? AskUser)("架构草稿已修改。是否不写入图纸直接关闭编辑器？");
     }
 
     private static void CommitFocusedText()
@@ -156,23 +156,23 @@ public partial class SchemaEditorWindow : Window
 
     private void ImportFile(SchemaImportMode mode)
     {
-        var dialog = new OpenFileDialog { Filter = FileFilter, Title = "Импорт схемы в черновик" };
+        var dialog = new OpenFileDialog { Filter = FileFilter, Title = "将架构导入草稿" };
         if (dialog.ShowDialog(this) != true) return;
         try { Import(File.ReadAllText(dialog.FileName, Utf8), mode); }
-        catch (Exception error) { ReportList.ItemsSource = new[] { "Файл не прочитан: " + error.Message }; }
+        catch (Exception error) { ReportList.ItemsSource = new[] { "文件未读取： " + error.Message }; }
     }
 
     private void OnExport(object sender, RoutedEventArgs e)
     {
         CommitFocusedText();
-        var dialog = new SaveFileDialog { Filter = FileFilter, FileName = "schema.json", Title = "Экспорт черновика схемы" };
+        var dialog = new SaveFileDialog { Filter = FileFilter, FileName = "schema.json", Title = "导出架构草稿" };
         if (dialog.ShowDialog(this) != true) return;
         try
         {
             File.WriteAllText(dialog.FileName, model.ExportJson(), Utf8);
-            ReportList.ItemsSource = new[] { "Черновик записан в " + dialog.FileName + "." };
+            ReportList.ItemsSource = new[] { "草稿已写入 " + dialog.FileName + "." };
         }
-        catch (Exception error) { ReportList.ItemsSource = new[] { "Файл не записан: " + error.Message }; }
+        catch (Exception error) { ReportList.ItemsSource = new[] { "文件未写入： " + error.Message }; }
     }
 }
 

@@ -36,7 +36,7 @@ public sealed class AutoCadDataReaderTests
         Assert.Equal(new Dictionary<string, string> { ["MARK"] = "ЩУ1", ["MULTI"] = text.Text, ["SERIES"] = "ЩУ" },
             result.EntityProperties.Attributes);
         Assert.Equal("BobrovXDATA", Assert.Single(result.XData).Value);
-        Assert.Contains("Атрибут [16]", result.Warning);
+        Assert.Contains("属性 [16]", result.Warning);
         Assert.True(text.Disposed);
     }
 

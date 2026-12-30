@@ -39,7 +39,7 @@ public sealed class XDataParser
                 ParseValues(record.Values, node, result, false);
                 ParseXml(record, node, result);
             }
-            if (snapshot.Records.Count > MaxValues) result.Warnings.Add("Превышен лимит XRecord.");
+            if (snapshot.Records.Count > MaxValues) result.Warnings.Add("超出 XRecord 限制。");
         }
         return result;
     }
@@ -55,7 +55,7 @@ public sealed class XDataParser
             var text = Format(value.Value);
             if (splitApps && value.TypeCode == 1001)
             {
-                if (stack.Count != 0 || ignoredDepth != 0) result.Warnings.Add("Незакрытый список XDATA.");
+                if (stack.Count != 0 || ignoredDepth != 0) result.Warnings.Add("XDATA 列表未闭合。");
                 stack.Clear(); ignoredDepth = 0; label = null;
                 current = new XDataNode(text, "RegApp", value.TypeCode);
                 root.Add(current);
@@ -65,16 +65,16 @@ public sealed class XDataParser
             {
                 if (stack.Count >= MaxDepth || ignoredDepth != 0)
                 {
-                    if (ignoredDepth == 0) result.Warnings.Add("Превышена глубина списка XDATA.");
+                    if (ignoredDepth == 0) result.Warnings.Add("超出 XDATA 列表嵌套深度。");
                     ignoredDepth++; continue;
                 }
-                var group = new XDataNode(label ?? "Список", "{ }", 1002);
+                var group = new XDataNode(label ?? "列表", "{ }", 1002);
                 current.Add(group); stack.Push(current); current = group; label = null;
             }
             else if (value.TypeCode == 1002 && text == "}")
             {
                 if (ignoredDepth != 0) { ignoredDepth--; continue; }
-                if (stack.Count == 0) result.Warnings.Add("Закрывающая скобка без открывающей в XDATA.");
+                if (stack.Count == 0) result.Warnings.Add("XDATA 中右括号缺少左括号。");
                 else current = stack.Pop();
                 label = null;
             }
@@ -84,8 +84,8 @@ public sealed class XDataParser
                 label = value.TypeCode == 1000 && !text.Contains("=") ? text : null;
             }
         }
-        if (stack.Count != 0 || ignoredDepth != 0) result.Warnings.Add("Незакрытый список XDATA.");
-        if (values.Count > MaxValues) result.Warnings.Add("Превышен лимит значений XDATA/XRecord.");
+        if (stack.Count != 0 || ignoredDepth != 0) result.Warnings.Add("XDATA 列表未闭合。");
+        if (values.Count > MaxValues) result.Warnings.Add("超出 XDATA/XRecord 值限制。");
     }
 
     private static void ProjectList(XDataNode parent, ParsedEntityData result)
@@ -152,7 +152,7 @@ public sealed class XDataParser
         error = null;
         if (record.Values.Count == 0 || record.Values.Any(value => (value.TypeCode != 1 && value.TypeCode != 1000) || !(value.Value is string))) return null;
         var length = record.Values.Sum(value => (long)((string)value.Value).Length);
-        if (length > MaxXmlCharacters) { error = record.Name + ": превышен лимит XML."; return null; }
+        if (length > MaxXmlCharacters) { error = record.Name + ": 超出 XML 限制。"; return null; }
         var xml = string.Concat(record.Values.Select(value => (string)value.Value));
         if (!xml.TrimStart().StartsWith("<", StringComparison.Ordinal)) return null;
         try
@@ -163,7 +163,7 @@ public sealed class XDataParser
             {
                 var count = 0;
                 while (reader.Read())
-                    if (reader.Depth > MaxDepth || ++count > MaxValues) throw new XmlException("Превышены пределы дерева XML.");
+                    if (reader.Depth > MaxDepth || ++count > MaxValues) throw new XmlException("超出 XML 树上限。");
             }
             using var safeReader = XmlReader.Create(new StringReader(xml), settings);
             return XDocument.Load(safeReader).Root;

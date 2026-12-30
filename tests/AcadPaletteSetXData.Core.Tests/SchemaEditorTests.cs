@@ -84,7 +84,7 @@ public sealed class SchemaEditorTests
 
             Assert.Empty(editor.Issues);
             Assert.True(editor.CanApply);
-            Assert.Equal(new[] { "+ параметр Mode", "+ справочник Mode", "~ шаблон DEVICE", "+ шаблон PANEL" }, editor.ChangeLines);
+            Assert.Equal(new[] { "+ 参数 Mode", "+ 字典 Mode", "~ 模板 DEVICE", "+ 模板 PANEL" }, editor.ChangeLines);
             var result = nod.Apply(editor);
             Assert.True(result.Changed);
             Assert.Equal(1, nod.Commits); // One transaction, one Undo step.
@@ -117,25 +117,25 @@ public sealed class SchemaEditorTests
         var power = editor.FindParameter("Power")!;
         Assert.Equal(1, power.UsageCount);
         Assert.False(editor.DeleteParameter(power));
-        Assert.Equal("Параметр Power хранится в объектах чертежа (1) — удаление запрещено.", editor.Status);
+        Assert.Equal("参数 Power 存储在图纸对象中 (1）— 禁止删除。", editor.Status);
         // A parameter of the schema (templates, tables, formulas) is not deleted while it is referenced.
         Assert.False(editor.DeleteParameter(editor.FindParameter("Motor_Speed")));
-        Assert.Equal("Параметр Motor_Speed используется: шаблон MOTOR — сначала уберите ссылки.", editor.Status);
+        Assert.Equal("参数 Motor_Speed 使用于： 模板 MOTOR — 请先移除引用。", editor.Status);
         Assert.False(editor.DeleteParameter(editor.FindParameter("GC_HDGroup")));
-        Assert.Contains("формула GC_Name", editor.Status);
+        Assert.Contains("公式 GC_Name", editor.Status);
         Assert.False(editor.DeleteParameter(editor.FindParameter("Mat_Mark")));
-        Assert.Contains("таблица Materials", editor.Status);
+        Assert.Contains("表格 Materials", editor.Status);
         // TZXDATA 4.3: an enum referenced by parameters; the message lists them.
         Assert.False(editor.DeleteEnum(editor.FindEnum("Voltage")));
-        Assert.Equal("Справочник Voltage используется параметрами: Voltage — удаление запрещено.", editor.Status);
+        Assert.Equal("字典 Voltage 被以下参数使用： Voltage — 禁止删除。", editor.Status);
         // A template assigned to objects.
         Assert.Equal(2, editor.FindTemplate("DEVICE")!.UsageCount);
         Assert.False(editor.DeleteTemplate(editor.FindTemplate("DEVICE")));
-        Assert.Equal("Шаблон DEVICE назначен объектам чертежа (2) — удаление запрещено.", editor.Status);
+        Assert.Equal("模板 DEVICE 已指定给图纸对象 (2）— 禁止删除。", editor.Status);
         // Ids of stored objects cannot change: XDATA keeps the old Id.
         power.Id = "Power2";
         Assert.Equal("Power", power.Id);
-        Assert.Contains("менять Id нельзя", editor.Status);
+        Assert.Contains("不可更改 Id", editor.Status);
         Assert.False(editor.IsDirty);
 
         // Unused objects are deleted.
@@ -144,7 +144,7 @@ public sealed class SchemaEditorTests
         Assert.True(editor.DeleteParameter(editor.FindParameter("Poles")));
         Assert.True(editor.IsDirty);
         Assert.Empty(editor.Issues);
-        Assert.Equal(new[] { "− параметр Poles", "− параметр Motor_Speed", "− шаблон MOTOR" }, editor.ChangeLines);
+        Assert.Equal(new[] { "− 参数 Poles", "− 参数 Motor_Speed", "− 模板 MOTOR" }, editor.ChangeLines);
     }
 
     [Fact]
@@ -153,29 +153,29 @@ public sealed class SchemaEditorTests
         var objects = new[] { Device("A", Pair("Voltage", "_AC_220V_50Hz")), Device("B", Pair("Voltage", "_AC_220V_50Hz")), Device("C", Pair("Voltage", "_DC_24V")) };
         var editor = Editor(Example(), objects);
         var voltage = editor.FindEnum("Voltage")!;
-        Assert.Equal("Используется параметрами: Voltage", voltage.UsedByText);
+        Assert.Equal("被以下参数使用：Voltage", voltage.UsedByText);
         var used = voltage.Items.Single(item => item.Key == "_AC_220V_50Hz");
         Assert.Equal(2, used.UsageCount);
-        Assert.Equal("объектов: 2", used.UsageText);
+        Assert.Equal("个对象: 2", used.UsageText);
         Assert.Equal(0, voltage.Items.Single(item => item.Key == "_AC_380V_50Hz").UsageCount);
 
         Assert.False(editor.DeleteEnumKey(used)); // No confirmation available: refused.
-        Assert.Contains("используется объектами (2)", editor.Status);
+        Assert.Contains("被对象使用 (2）", editor.Status);
         var questions = new List<string>();
         editor.Confirm = question => { questions.Add(question); return false; };
         Assert.False(editor.DeleteEnumKey(used));
         used.Key = "AC220";
         Assert.Equal("_AC_220V_50Hz", used.Key);
         Assert.Equal(2, questions.Count);
-        Assert.Contains("хранится в объектах чертежа: 2", questions[0]);
+        Assert.Contains("存储在图纸对象中: 2", questions[0]);
         Assert.False(editor.IsDirty);
 
         editor.Confirm = _ => true;
         Assert.True(editor.DeleteEnumKey(used));
-        Assert.Equal("Ключ «_AC_220V_50Hz» удалён (объектов с этим значением: 2).", editor.Status);
+        Assert.Equal("键“_AC_220V_50Hz”已删除 (具有该值的对象: 2).", editor.Status);
         Assert.Equal(new[] { "_AC_380V_50Hz", "_DC_24V" }, editor.Draft.FindEnum("Voltage")!.Items.Select(item => item.Key));
         // The default of Voltage refers to the deleted key: «Применить» is blocked until it is corrected (TZXDATA 4.5).
-        Assert.Contains(editor.Issues, issue => issue.Object == "Параметр Voltage" && issue.Field == "default");
+        Assert.Contains(editor.Issues, issue => issue.Object == "参数 Voltage" && issue.Field == "default");
         Assert.False(editor.CanApply);
         editor.FindParameter("Voltage")!.DefaultText = "_AC_380V_50Hz";
         Assert.True(editor.CanApply);
@@ -241,7 +241,7 @@ public sealed class SchemaEditorTests
         var item = editor.AddParameter();
         Assert.Equal("Param1", item.Id);
         item.Id = "1st";
-        Assert.Contains(editor.Issues, issue => issue.Object == "Параметр 1st" && issue.Field == "id");
+        Assert.Contains(editor.Issues, issue => issue.Object == "参数 1st" && issue.Field == "id");
         Assert.False(editor.CanApply);
         item.Id = "First";
         Assert.Empty(editor.Issues);
@@ -250,7 +250,7 @@ public sealed class SchemaEditorTests
         item.DefaultText = "12";
         Assert.Equal(new JsonNumber(12), item.Model.Default, JsonComparer.Instance);
         item.DefaultText = "двенадцать";
-        Assert.Contains(editor.Issues, issue => issue.Object == "Параметр First" && issue.Field == "default");
+        Assert.Contains(editor.Issues, issue => issue.Object == "参数 First" && issue.Field == "default");
         item.DefaultText = "";
         Assert.Null(item.Model.Default);
 
@@ -259,7 +259,7 @@ public sealed class SchemaEditorTests
         item.PrecisionText = "два";
         Assert.Equal("два", item.PrecisionText);
         var issue = Assert.Single(editor.Issues);
-        Assert.Equal("Параметр First — editor.precision — ожидается целое число: «два»", issue.ToString());
+        Assert.Equal("参数 First — editor.precision — 应为整数: “два”", issue.ToString());
         Assert.False(editor.CanApply);
         item.PrecisionText = "2";
         Assert.Empty(editor.Issues);
@@ -269,7 +269,7 @@ public sealed class SchemaEditorTests
 
         item.MinText = "0,5";
         item.MaxText = "0.25";
-        Assert.Contains(editor.Issues, problem => problem.Object == "Параметр First" && problem.Field == "editor.min");
+        Assert.Contains(editor.Issues, problem => problem.Object == "参数 First" && problem.Field == "editor.min");
         item.MaxText = "10";
         Assert.Empty(editor.Issues);
 
@@ -278,7 +278,7 @@ public sealed class SchemaEditorTests
         objects.FindParameter("Device_Class")!.Type = "Integer";
         var warning = Assert.Single(objects.Issues);
         Assert.Equal(SchemaIssueSeverity.Warning, warning.Severity);
-        Assert.Contains("значения в объектах (1)", warning.Message);
+        Assert.Contains("值 在对象中 (1）", warning.Message);
         Assert.True(objects.CanApply);
     }
 
@@ -299,9 +299,9 @@ public sealed class SchemaEditorTests
         Assert.Equal(editor.Parameters.IndexOf(editor.FindParameter("Mat_Category")!) + 1, editor.Parameters.IndexOf(added));
 
         var voltage = editor.FindParameter("Voltage")!;
-        Assert.Equal("Шаблоны: Устройство (DEVICE), Кабель (CABLE), Электродвигатель (MOTOR)", voltage.TemplatesText);
-        Assert.Equal("Не входит в шаблоны", added.TemplatesText);
-        Assert.Equal("Используется: таблица Materials", editor.FindParameter("Mat_Category")!.ReferencesText);
+        Assert.Equal("模板：Устройство (DEVICE), Кабель (CABLE), Электродвигатель (MOTOR)", voltage.TemplatesText);
+        Assert.Equal("不包含在模板中", added.TemplatesText);
+        Assert.Equal("使用于：表格 Materials", editor.FindParameter("Mat_Category")!.ReferencesText);
         Assert.Equal(new[] { "_AC_220V_50Hz", "_AC_380V_50Hz", "_DC_24V" }, editor.FindEnum(voltage.Enum)!.Items.Select(item => item.Key));
         Assert.Contains("Voltage", editor.EnumIds);
         Assert.Contains("GC_Name", editor.ParameterIds);
@@ -317,7 +317,7 @@ public sealed class SchemaEditorTests
         var selected = Device("A", Pair("GC_HeadDevice", "ЩР1"), Pair("GC_HDGroup", "2"), Pair("Power", 1.5));
         var editor = Editor(Example(), new[] { selected });
         var name = editor.FindParameter("GC_Name")!;
-        Assert.Equal("«ЩР1.2» (BlockReference [A])", name.FormulaPreview);
+        Assert.Equal("“ЩР1.2” (BlockReference [A])", name.FormulaPreview);
         Assert.Equal("", editor.FindParameter("Power")!.FormulaPreview);
 
         editor.SelectedParameter = name;
@@ -328,13 +328,13 @@ public sealed class SchemaEditorTests
         editor.InsertReference("GC_HeadDevice", 0);
         Assert.Equal("@@[GC_HeadDevice]QF-@@[GC_HDGroup]@@[Power]", name.Format);
         name.Format = "@@[GC_HeadDevice]: @@[Power] кВт";
-        Assert.Equal("«ЩР1: 1.50 кВт» (BlockReference [A])", name.FormulaPreview);
+        Assert.Equal("“ЩР1: 1.50 кВт” (BlockReference [A])", name.FormulaPreview);
         name.Format = "@@[Unknown]";
-        Assert.StartsWith("Ошибка: ", name.FormulaPreview);
-        Assert.Contains(editor.Issues, issue => issue.Object == "Параметр GC_Name" && issue.Field == "format");
+        Assert.StartsWith("错误：", name.FormulaPreview);
+        Assert.Contains(editor.Issues, issue => issue.Object == "参数 GC_Name" && issue.Field == "format");
 
         var nothing = Editor(Example(), Array.Empty<EntityDataSnapshot>());
-        Assert.StartsWith("Нет выбранного объекта", nothing.FindParameter("GC_Name")!.FormulaPreview);
+        Assert.StartsWith("未选中对象", nothing.FindParameter("GC_Name")!.FormulaPreview);
     }
 
     [Fact]
@@ -351,8 +351,8 @@ public sealed class SchemaEditorTests
         editor.FindTemplate("TRAY")!.Id = "CABLE_TRAY";
         Assert.Empty(editor.Issues);
         Assert.Equal(
-            new[] { "+ параметр GC_Group", "~ параметр GC_Name", "~ параметр Phase", "+ параметр Mat_Code", "~ параметр Materials", "− параметр GC_HDGroup", "− параметр Mat_Mark",
-                "+ справочник Phases", "− справочник Phase", "~ шаблон DEVICE", "~ шаблон CABLE", "+ шаблон CABLE_TRAY", "~ шаблон MOTOR", "− шаблон TRAY" },
+            new[] { "+ 参数 GC_Group", "~ 参数 GC_Name", "~ 参数 Phase", "+ 参数 Mat_Code", "~ 参数 Materials", "− 参数 GC_HDGroup", "− 参数 Mat_Mark",
+                "+ 字典 Phases", "− 字典 Phase", "~ 模板 DEVICE", "~ 模板 CABLE", "+ 模板 CABLE_TRAY", "~ 模板 MOTOR", "− 模板 TRAY" },
             editor.ChangeLines);
     }
 
@@ -369,11 +369,11 @@ public sealed class SchemaEditorTests
         Assert.Equal("Число полюсов (Poles)", poles.DisplayName);
         Assert.Equal("3", poles.DefaultText);
         Assert.Equal("1", poles.InheritedDefault);
-        Assert.Equal("переопределено: 3", poles.DefaultSummary);
+        Assert.Equal("已覆盖：3", poles.DefaultSummary);
         poles.DefaultText = "4";
         Assert.Equal(new JsonNumber(4), poles.Model.Default, JsonComparer.Instance);
         poles.DefaultText = "";
-        Assert.Equal("по умолчанию параметра: 1", poles.DefaultSummary);
+        Assert.Equal("默认 参数: 1", poles.DefaultSummary);
 
         editor.SelectedTemplateParameter = poles;
         editor.MoveTemplateParameterUpCommand.Execute(null);
@@ -400,15 +400,15 @@ public sealed class SchemaEditorTests
         Assert.Contains("Room", editor.ParameterIds);
         Assert.Equal("Double", editor.FindParameter("Power")!.Type); // Merge keeps the type of a conflicting parameter.
         Assert.True(editor.IsDirty);
-        Assert.Contains("+ параметр Room", editor.ChangeLines);
+        Assert.Contains("+ 参数 Room", editor.ChangeLines);
 
         // Replace would delete Power and DEVICE, which objects use: refused, the draft is kept.
         var json = editor.ExportJson();
         report = editor.ImportJson("{ \"format\": \"BobrovXDATA.schema\", \"version\": 1, \"parameters\": [] }", SchemaImportMode.Replace);
-        Assert.Contains("используемые объекты: параметр Power (1), шаблон DEVICE (1)", report.Last());
+        Assert.Contains("导入将删除正在使用的对象：参数 Power (1), 模板 DEVICE (1)", report.Last());
         Assert.Equal(json, editor.ExportJson());
         report = editor.ImportJson("{ \"parameters\": [", SchemaImportMode.Replace);
-        Assert.Equal("Файл содержит ошибки; черновик не изменён.", report.Last());
+        Assert.Equal("文件包含错误；草稿未修改。", report.Last());
         Assert.Equal(json, editor.ExportJson());
     }
 

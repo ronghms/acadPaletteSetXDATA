@@ -1,7 +1,7 @@
 <Window x:Class="AcadPaletteSetXData.UI.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Настройки панели XDATA" Width="440" SizeToContent="Height" MinWidth="360"
+        Title="XDATA 面板设置" Width="440" SizeToContent="Height" MinWidth="360"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False" ResizeMode="NoResize"
         Background="{DynamicResource PaletteBackground}" Foreground="{DynamicResource PaletteForeground}"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" SnapsToDevicePixels="True"
@@ -47,37 +47,37 @@
     </Window.Resources>
     <Grid x:Name="Root" Margin="14">
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-        <TextBlock Text="Вкладка «Свойства»" FontWeight="SemiBold" Margin="0,0,0,8" />
+        <TextBlock Text="“特性”选项卡" FontWeight="SemiBold" Margin="0,0,0,8" />
         <StackPanel Grid.Row="1" Margin="0,0,0,14">
             <CheckBox x:Name="ShowSystemGroupBox" Style="{StaticResource Option}" IsChecked="{Binding ShowSystemGroup, Mode=TwoWay}"
-                      Content="Показывать скрытую группу SYSTEM"
+                      Content="显示隐藏的 SYSTEM 组"
                       AutomationProperties.Name="Показывать скрытую группу SYSTEM"
-                      ToolTip="Параметры группы схемы SYSTEM — служебные и по умолчанию скрыты от пользователя." />
+                      ToolTip="架构中 SYSTEM 组的参数为系统内部数据，默认对用户隐藏。" />
             <TextBlock Margin="24,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource PaletteMuted}"
-                       Text="Параметры группы SYSTEM — служебные данные. Без отметки они не показываются в списке свойств и в меню «+ Параметр»." />
+                       Text="SYSTEM 组参数为系统数据。未勾选时，它们不会显示在特性列表和“+ 参数”菜单中。" />
         </StackPanel>
         <!-- Issue #59: a larger selection is only counted; the palette does not read its objects. -->
-        <TextBlock Grid.Row="2" Text="Выделение" FontWeight="SemiBold" Margin="0,0,0,8" />
+        <TextBlock Grid.Row="2" Text="选择集" FontWeight="SemiBold" Margin="0,0,0,8" />
         <StackPanel Grid.Row="3" Margin="0,0,0,14">
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="96" /></Grid.ColumnDefinitions>
-                <Label Content="Не обрабатывать выделение больше, объектов:" Target="{Binding ElementName=MaxSelectionCountBox}"
+                <Label Content="超过以下对象数时忽略选择集：" Target="{Binding ElementName=MaxSelectionCountBox}"
                        Foreground="{DynamicResource PaletteForeground}" Padding="0" VerticalAlignment="Center" />
                 <TextBox x:Name="MaxSelectionCountBox" Grid.Column="1" Height="24" Padding="4,2" HorizontalContentAlignment="Right"
                          VerticalContentAlignment="Center" TextChanged="OnMaxSelectionCountChanged"
                          AutomationProperties.Name="Предел количества выделенных объектов"
-                         ToolTip="Целое число; 0 — без ограничения. По умолчанию 15000." />
+                         ToolTip="整数；0 表示不限制。默认 15000。" />
             </Grid>
             <TextBlock Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource PaletteMuted}"
-                       Text="Если выделено больше объектов, панель их не читает и не показывает свойства: выделение в AutoCAD идёт без задержек. 0 — без ограничения." />
+                       Text="若选中对象超过该数量，面板将不读取也不显示其特性，以保证 AutoCAD 中选择操作不卡顿。0 表示不限制。" />
             <TextBlock x:Name="MaxSelectionCountError" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource PaletteError}"
-                       Visibility="Collapsed" Text="Введите целое число от 0 до 2147483647." />
+                       Visibility="Collapsed" Text="请输入 0 到 2147483647 之间的整数。" />
         </StackPanel>
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">
-            <Button x:Name="OkButton" Content="ОК" Style="{StaticResource Wide}" IsDefault="True" Click="OnOk"
-                    AutomationProperties.Name="ОК" ToolTip="Применить и сохранить настройки" />
-            <Button x:Name="CancelButton" Content="Отмена" Style="{StaticResource Wide}" IsCancel="True" Click="OnCancel"
-                    AutomationProperties.Name="Отмена" ToolTip="Закрыть без изменений" />
+            <Button x:Name="OkButton" Content="确定" Style="{StaticResource Wide}" IsDefault="True" Click="OnOk"
+                    AutomationProperties.Name="ОК" ToolTip="应用并保存设置" />
+            <Button x:Name="CancelButton" Content="取消" Style="{StaticResource Wide}" IsCancel="True" Click="OnCancel"
+                    AutomationProperties.Name="Отмена" ToolTip="不保存更改并关闭" />
         </StackPanel>
     </Grid>
 </Window>

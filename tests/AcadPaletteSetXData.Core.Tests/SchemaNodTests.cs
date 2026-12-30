@@ -162,7 +162,7 @@ public sealed class SchemaNodTests
     [Fact]
     public void LongTextIsSplitWithoutBreakingSurrogatePairsOrTrimmableSpaces()
     {
-        var text = string.Concat(Enumerable.Repeat("Описание 😀 параметра ", 60));
+        var text = string.Concat(Enumerable.Repeat("说明 😀 参数 ", 60));
         var schema = Schema("{ 'id': 'P', 'type': 'String', 'caption': 'c' }");
         schema.Parameters[0].Description = text.Trim();
         schema.Parameters[0].Format = string.Concat(Enumerable.Repeat("@@[P]\\", 100));
@@ -227,11 +227,11 @@ public sealed class SchemaNodTests
         var read = SchemaNod.FromRecords(records);
         Assert.True(read.IsDamaged);
         var issue = Assert.Single(read.Issues, i => i.Code == SchemaIssueCode.InvalidStorage && i.Severity == SchemaIssueSeverity.Error);
-        Assert.Equal(("Параметр Power", "editor"), (issue.Object, issue.Field));
+        Assert.Equal(("参数 Power", "editor"), (issue.Object, issue.Field));
         var parameter = read.Schema!.FindParameter("Power")!;
         Assert.Null(parameter.Editor);
         Assert.Equal("Double", parameter.Type);
-        Assert.Contains(read.Issues, i => i.Severity == SchemaIssueSeverity.Warning && i.Message.Contains("контрольная сумма"));
+        Assert.Contains(read.Issues, i => i.Severity == SchemaIssueSeverity.Warning && i.Message.Contains("校验和"));
     }
 
     [Fact]
@@ -257,7 +257,7 @@ public sealed class SchemaNodTests
         var newer = SchemaNod.FromRecords(new[] { new DataRecord("INFO", info) }.Concat(records.Skip(1)).ToList());
         Assert.False(newer.IsDamaged);
         Assert.Equal(2, newer.Info!.StorageVersion);
-        Assert.Contains(newer.Issues, i => i.Message.Contains("новее") && i.Severity == SchemaIssueSeverity.Warning);
+        Assert.Contains(newer.Issues, i => i.Message.Contains("高于支持版本") && i.Severity == SchemaIssueSeverity.Warning);
 
         var duplicate = records[1].Values.Concat(new[] { new DataValue(1, "caption"), new DataValue(300, "второй") }).ToList();
         var duplicateRead = SchemaNod.FromRecords(new[] { records[0], new DataRecord("PARAMETERS/P", duplicate) });

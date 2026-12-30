@@ -33,7 +33,7 @@ internal sealed class AutoCadPaletteHost : IPaletteHost
         // «⚙ → Настройки…» is modal to the AutoCAD main window.
         SettingsWindow.ShowModal = window => CadHostApi.ShowModalWindow(window);
         view = new PaletteView(viewModel);
-        palette = new PaletteSet("Свойства XDATA", PaletteId);
+        palette = new PaletteSet("XDATA 特性", PaletteId);
         try
         {
             palette.Style = PaletteSetStyles.ShowAutoHideButton
@@ -116,7 +116,7 @@ internal sealed class AutoCadPaletteHost : IPaletteHost
     {
         if (viewModel.Settings.Save(PaletteSettings.DefaultPath)) return;
         AcApplication.DocumentManager.MdiActiveDocument?.Editor.WriteMessage(
-            "\nНастройки панели XDATA не сохранены: нет доступа к {0}.\n", PaletteSettings.DefaultPath);
+            "\nXDATA 面板设置未保存：无法访问 {0}。\n", PaletteSettings.DefaultPath);
     }
 
     // TZXDATA 10.6: the build time of the VST next to the read time of the selection.
@@ -126,7 +126,7 @@ internal sealed class AutoCadPaletteHost : IPaletteHost
         var document = AcApplication.DocumentManager.MdiActiveDocument;
         if (document is null) return;
         var values = AutoCadSchemaCaches.ValuesFor(document);
-        document.Editor.WriteMessage("\n[XDATAPALETTE] {0} Разборов XDATA: {1}, деревьев XDATA: {2}.\n",
+        document.Editor.WriteMessage("\n[XDATAPALETTE] {0} XDATA 解析：{1} 次，XDATA 树：{2} 个。\n",
             viewModel.Grid.BuildSummary, values.ParseCount, values.TreeParseCount);
     }
 

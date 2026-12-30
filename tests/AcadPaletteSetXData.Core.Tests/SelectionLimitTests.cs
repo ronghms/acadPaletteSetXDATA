@@ -89,7 +89,7 @@ public sealed class SelectionLimitTests
         Assert.Equal(4, model.Selection.SkippedCount);
         Assert.Equal(SelectionViewModel.OverLimitMessage(4, 3), model.Selection.Status);
         Assert.Equal(model.Selection.Status, model.Selection.Error);
-        Assert.Contains("больше предела 3", model.Grid.Message);
+        Assert.Contains("超出上限 3", model.Grid.Message);
         Assert.False(model.Selection.RequestEdit(SelectionEdit.Header("Name", "X")));
         Assert.Equal(0, source.Writes);
 

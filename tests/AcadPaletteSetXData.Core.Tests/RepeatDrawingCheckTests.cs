@@ -34,9 +34,9 @@ public sealed class RepeatDrawingCheckTests
         var report = new DrawingCheck(cache.Schema).Run(new[] { Device("A", records) });
         var issues = report.Issues.Where(issue => issue.Kind == DrawingIssueKind.RepeatRecords).ToArray();
         Assert.Equal(2, issues.Length);
-        Assert.Equal(("spec", "нет записей №2 (есть №1, 3); «+ Добавить» продолжит нумерацию с №4."), (issues[0].Id, issues[0].Message));
-        Assert.Equal(("spec_3", "Спецификация №3: нет поля col."), (issues[1].Id, issues[1].Message));
+        Assert.Equal(("spec", "没有 记录 №2 (有 №1, 3）；“+ 添加”将从 №4 继续。"), (issues[0].Id, issues[0].Message));
+        Assert.Equal(("spec_3", "Спецификация №3: 没有 字段 col."), (issues[1].Id, issues[1].Message));
         Assert.Equal("A", issues[0].Handle);
-        Assert.Contains("Пропуски и неполные записи наборов", string.Join("\n", report.Lines()));
+        Assert.Contains("记录集缺失与不完整记录", string.Join("\n", report.Lines()));
     }
 }

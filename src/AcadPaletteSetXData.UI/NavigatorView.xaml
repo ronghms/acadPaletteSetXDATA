@@ -52,7 +52,7 @@
                 <Setter Property="BorderBrush" Value="{DynamicResource PaletteBorder}" />
                 <Setter Property="FontSize" Value="11" />
                 <Setter Property="HorizontalContentAlignment" Value="Left" />
-                <Setter Property="ToolTip" Value="Щелчок — сортировка, перетаскивание — порядок, граница — ширина, правая кнопка — видимость колонок" />
+                <Setter Property="ToolTip" Value="单击排序，拖动调整顺序，拖动边界调整宽度，右键设置列可见性" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="GridViewColumnHeader">
@@ -113,24 +113,24 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <TextBlock x:Name="TitleText" Text="Навигатор объектов" FontWeight="SemiBold" Margin="6,6,6,2" />
+        <TextBlock x:Name="TitleText" Text="对象导航器" FontWeight="SemiBold" Margin="6,6,6,2" />
         <!-- The top bar: the profile, «Обновить», expanding and the profile menu «⚙». -->
         <DockPanel x:Name="Toolbar" Grid.Row="1" Height="32" Margin="6,0" LastChildFill="True" AutomationProperties.Name="Панель навигатора">
             <Button x:Name="RefreshButton" DockPanel.Dock="Left" Content="⟳" Style="{StaticResource ToolButton}" Command="{Binding RefreshCommand}"
-                    AutomationProperties.Name="Обновить" ToolTip="Перечитать объекты чертежа и перестроить дерево" />
+                    AutomationProperties.Name="Обновить" ToolTip="重新读取图纸对象并重建树" />
             <Button x:Name="ExpandAllButton" DockPanel.Dock="Left" Content="⊞" Style="{StaticResource ToolButton}" Command="{Binding ExpandAllCommand}"
-                    AutomationProperties.Name="Развернуть все" ToolTip="Развернуть все группы" />
+                    AutomationProperties.Name="Развернуть все" ToolTip="展开所有组" />
             <Button x:Name="CollapseAllButton" DockPanel.Dock="Left" Content="⊟" Style="{StaticResource ToolButton}" Command="{Binding CollapseAllCommand}"
-                    AutomationProperties.Name="Свернуть все" ToolTip="Свернуть все группы" />
+                    AutomationProperties.Name="Свернуть все" ToolTip="折叠所有组" />
             <Button x:Name="ProfileMenuButton" DockPanel.Dock="Right" Content="⚙" Style="{StaticResource ToolButton}" Margin="3,0,0,0" Click="OnProfileMenu"
-                    AutomationProperties.Name="Профили навигатора" ToolTip="Настройка, импорт и экспорт профилей навигатора">
+                    AutomationProperties.Name="Профили навигатора" ToolTip="管理、导入和导出导航器配置">
                 <Button.ContextMenu><ContextMenu x:Name="ProfileMenu" Placement="Custom" /></Button.ContextMenu>
             </Button>
             <Button x:Name="SaveButton" DockPanel.Dock="Right" Content="✓" Style="{StaticResource ToolButton}" Margin="3,0,0,0" Command="{Binding SaveCommand}"
-                    AutomationProperties.Name="Сохранить профиль" ToolTip="Сохранить ширину, порядок и видимость колонок в профиле" />
+                    AutomationProperties.Name="Сохранить профиль" ToolTip="将列宽、顺序和可见性保存到配置中" />
             <ComboBox x:Name="ProfileField" Height="24" ItemsSource="{Binding Profiles}" DisplayMemberPath="Name"
                       SelectedItem="{Binding SelectedProfile, Mode=TwoWay}"
-                      AutomationProperties.Name="Профиль навигатора" ToolTip="Профиль: выражение дерева и колонки. Переключается без перезапуска." />
+                      AutomationProperties.Name="Профиль навигатора" ToolTip="配置：树表达式和列。无需重启即可切换。" />
         </DockPanel>
         <!-- Problems of profiles and of reading the drawing; the tree stays usable. -->
         <ScrollViewer x:Name="DiagnosticsPanel" Grid.Row="2" MaxHeight="72" Margin="6,0,6,4" VerticalScrollBarVisibility="Auto"

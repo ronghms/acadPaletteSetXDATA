@@ -36,7 +36,7 @@ public sealed class PaletteSettings : ObservableObject
         get => maxSelectionCount;
         set
         {
-            if (value < 0) throw new ArgumentOutOfRangeException(nameof(value), value, "Предел выделения не может быть отрицательным.");
+            if (value < 0) throw new ArgumentOutOfRangeException(nameof(value), value, "选择集上限不能为负数。");
             SetProperty(ref maxSelectionCount, value);
         }
     }

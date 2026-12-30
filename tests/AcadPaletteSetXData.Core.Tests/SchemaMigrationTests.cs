@@ -134,7 +134,7 @@ public sealed class SchemaMigrationTests
         Assert.Equal(new[] { V(1001, DrawingNames.BackupRegApp), V(1000, "Number=022") }.Select(Text), cable.After.XData.Skip(cable.After.XData.Count - 2).Select(Text));
         Assert.Same(Cable().Records.Single().Values[0].Value, cable.After.Records.Single().Values[0].Value);
         Assert.Equal(XDataFormat.V2, XDataV2.FormatOf(cable.After.XData));
-        Assert.Contains("Исходные данные сохраняются", SchemaMigration.Report(new[] { line, cable }, false).Last());
+        Assert.Contains("原始数据已保留", SchemaMigration.Report(new[] { line, cable }, false).Last());
     }
 
     [Fact]
@@ -150,8 +150,8 @@ public sealed class SchemaMigrationTests
         Assert.Empty(cable.After.Records);
         Assert.Empty(SchemaMigration.FindSources(cable.After));
         var report = SchemaMigration.Report(new[] { line, cable }, true);
-        Assert.Contains("  исходные данные удаляются", report);
-        Assert.Contains("Объектов: 2, с прежними данными: 2, изменяется: 2, без изменений: 0, с ошибками: 0, перенесено не полностью: 0.", report);
+        Assert.Contains("  原始数据将被删除", report);
+        Assert.Contains("对象：2，含旧数据：2，将修改：2，无变化：0，含错误：0，未完全迁移：0。", report);
     }
 
     [Fact]
@@ -183,14 +183,14 @@ public sealed class SchemaMigrationTests
         Assert.True(result.Changed);
         Assert.False(result.Complete);
         Assert.False(result.SourcesRemoved);
-        Assert.Contains(result.Warnings, warning => warning.Contains("«Unknown_Field» не сопоставлено"));
-        Assert.Contains(result.Warnings, warning => warning.Contains("«Mystery» строки Materials не сопоставлено"));
-        Assert.Contains(result.Warnings, warning => warning.Contains("исходные данные сохраняются"));
+        Assert.Contains(result.Warnings, warning => warning.Contains("“Unknown_Field” 未与架构参数匹配"));
+        Assert.Contains(result.Warnings, warning => warning.Contains("“Mystery”行 Materials 未与列匹配"));
+        Assert.Contains(result.Warnings, warning => warning.Contains("原始数据已保留"));
         Assert.Equal(new[] { DrawingNames.EsmtRegApp, DrawingNames.RegApp }, Apps(result.After));
         var values = XDataV2.Read(result.After, Schema());
         Assert.Equal("Опора", values.Find("NMO_Name")!.Value);
         Assert.Equal("X", values.Find("Materials")!.Rows!.Single().Key);
-        Assert.Contains("перенесено не полностью: 1.", SchemaMigration.Report(new[] { result }, true).Last(line => line.StartsWith("Объектов", StringComparison.Ordinal)));
+        Assert.Contains("未完全迁移：1。", SchemaMigration.Report(new[] { result }, true).Last(line => line.StartsWith("对象：", StringComparison.Ordinal)));
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public sealed class SchemaMigrationTests
         Assert.Equal("Новый", values.Find("Device_Title")!.Value);
         Assert.Equal("DEVICE", values.Template);
         Assert.Equal(new[] { "Device_Title" }, result.Migrated);
-        Assert.Contains(result.Warnings, warning => warning.StartsWith("Device_Number: в v2 уже записано другое значение", StringComparison.Ordinal));
+        Assert.Contains(result.Warnings, warning => warning.StartsWith("Device_Number：v2 中已写入其他值", StringComparison.Ordinal));
         Assert.DoesNotContain(result.Warnings, warning => warning.StartsWith("NMO_Name", StringComparison.Ordinal));
         Assert.False(migrationOf(result.After).Changed);
 
@@ -219,7 +219,7 @@ public sealed class SchemaMigrationTests
             new[] { new DataRecord("BobrovXDATA", new[] { V(1, "<VisualTreeString><Properties Name='XML'/></VisualTreeString>") }) });
         var result = new SchemaMigration(Schema(), false, newGuid: Guids()).Migrate(snapshot);
         Assert.Equal("XML", XDataV2.Read(result.After, Schema()).Find("NMO_Name")!.Value);
-        Assert.Contains(result.Warnings, warning => warning.StartsWith("NMO_Name: «ESMT»", StringComparison.Ordinal));
+        Assert.Contains(result.Warnings, warning => warning.StartsWith("NMO_Name: “ESMT”", StringComparison.Ordinal));
         // The parser of the legacy VST also lets the XML win.
         Assert.Equal("XML", new XDataParser().Parse(snapshot).Properties["Name"]);
     }
@@ -234,12 +234,12 @@ public sealed class SchemaMigrationTests
         Assert.Equal(new object[] { "LineFittings", "Concrete", "Свои" }, rows.Select(row => row.Find("Mat_Category")!.Value));
         Assert.Null(rows[2].Find("Mat_Count"));
         Assert.False(result.Complete);
-        Assert.Contains(result.Warnings, warning => warning.Contains("Materials/Count: «x» не перенесено"));
-        Assert.DoesNotContain(result.Warnings, warning => warning.Contains("отсутствует в справочнике"));
+        Assert.Contains(result.Warnings, warning => warning.Contains("Materials/Count: “x”未迁移"));
+        Assert.DoesNotContain(result.Warnings, warning => warning.Contains("отсутствует 在 справочнике"));
 
         var strict = Schema(text => text.Replace("\"editor\": { \"allowCustom\": true }", "\"editor\": { }"));
         var warned = new SchemaMigration(strict, false, newGuid: Guids()).Migrate(snapshot);
-        Assert.Contains(warned.Warnings, warning => warning.Contains("ключ «Свои» отсутствует в справочнике MaterialCategory"));
+        Assert.Contains(warned.Warnings, warning => warning.Contains("键 “Свои”不在字典 MaterialCategory"));
         Assert.Contains(new DrawingCheck(strict).Run(new[] { warned.After }).Issues, issue => issue.Kind == DrawingIssueKind.UnknownEnumKey);
     }
 
@@ -297,7 +297,7 @@ public sealed class SchemaMigrationTests
         var both = Device("B", Pair("Old_Name", "Старое"), Pair("NMO_Name", "Новое"));
         var kept = new SchemaMigration(schema, false).Migrate(both);
         Assert.False(kept.Changed);
-        Assert.Contains(kept.Warnings, warning => warning.Contains("значение NMO_Name уже есть"));
+        Assert.Contains(kept.Warnings, warning => warning.Contains("值 NMO_Name 已存在"));
     }
 
     [Fact]
@@ -308,8 +308,8 @@ public sealed class SchemaMigrationTests
         var big = new EntityDataSnapshot("A", "Line", foreign.Concat(Esmt("A", "Name=" + new string('y', 200), "Title=" + new string('z', 200)).XData).ToArray(), Array.Empty<DataRecord>());
         var result = new SchemaMigration(Schema(), false, newGuid: Guids()).Migrate(big);
         Assert.False(result.Changed);
-        Assert.Contains(result.Errors, error => error.Contains("XDATA превысит " + XDataV2.MaxXDataBytes));
-        Assert.Contains("— не изменяется", SchemaMigration.Report(new[] { result }, false)[0]);
+        Assert.Contains(result.Errors, error => error.Contains("XDATA 将超过 " + XDataV2.MaxXDataBytes));
+        Assert.Contains("— 未更改", SchemaMigration.Report(new[] { result }, false)[0]);
 
         // A string longer than 255 bytes of UTF-8 is not migrated: the source keeps it.
         var longText = Esmt("B", "Name=" + new string('Ж', 130));
@@ -324,13 +324,13 @@ public sealed class SchemaMigrationTests
     {
         var migration = new SchemaMigration(Schema(), true, newGuid: Guids());
         var newer = new EntityDataSnapshot("A", "Line", new[] { V(1001, DrawingNames.RegApp), V(1070, (short)3), V(1001, DrawingNames.EsmtRegApp), V(1000, "Name=X") }, Array.Empty<DataRecord>());
-        Assert.Contains("более новой версией", Assert.Single(migration.Migrate(newer).Errors));
+        Assert.Contains("由更新版本", Assert.Single(migration.Migrate(newer).Errors));
         var backup = new EntityDataSnapshot("B", "Line", new[] { V(1001, DrawingNames.RegApp), V(1000, "Name=X"), V(1001, DrawingNames.BackupRegApp), V(1000, "Name=Y") }, Array.Empty<DataRecord>());
         var both = migration.Migrate(backup);
         Assert.False(both.Changed);
-        Assert.Contains("копия", Assert.Single(both.Errors));
+        Assert.Contains("副本", Assert.Single(both.Errors));
         var repeated = new EntityDataSnapshot("C", "Line", new[] { V(1001, DrawingNames.RegApp), V(1070, (short)2), V(1001, DrawingNames.RegApp), V(1000, "Name=X") }, Array.Empty<DataRecord>());
-        Assert.Contains("повторяется", Assert.Single(migration.Migrate(repeated).Errors));
+        Assert.Contains("重复", Assert.Single(migration.Migrate(repeated).Errors));
         var unclosed = Esmt("D", "Name=X", "Material", "{", "Name=M");
         var damaged = migration.Migrate(unclosed);
         Assert.False(damaged.Complete);
@@ -374,34 +374,34 @@ public sealed class SchemaMigrationTests
     [Fact]
     public void ValidatorChecksTheMigrationSection()
     {
-        Assert.DoesNotContain(ParameterSchemaJson.LoadFile(ExamplePath).Issues, issue => issue.Object == "Миграция");
+        Assert.DoesNotContain(ParameterSchemaJson.LoadFile(ExamplePath).Issues, issue => issue.Object == "迁移");
         var issues = Issues(@"'migration': {
             'fields': { 'A': 'Missing', 'B': 'DEVICE_ID', 'C': 'Materials', 'D': 'GC_Name', 'E': 1 },
             'tables': { 'M': { 'table': 'NMO_Name' }, 'N': { 'table': 'Materials', 'columns': { 'X': 'Power' }, 'other': 1 }, 'O': 5 },
             'rename': { 'Old': 'Missing', 'NMO_Name': 'NMO_Name', 'P': 'Q_Old', 'Q_Old': 'Power', 'Device_Type': 'Power', 'template': 'Power', '1x': 'Power' },
             'extra': {} }");
-        Assert.Contains("Миграция — migration.fields.A — параметр \"Missing\" не описан в схеме", issues);
-        Assert.Contains("Миграция — migration.fields.B — параметр \"DEVICE_ID\" не описан в схеме", issues);
-        Assert.Contains("Миграция — migration.fields.C — поле переносится только в параметр со значением, не в Table", issues);
-        Assert.Contains("Миграция — migration.fields.D — поле переносится только в параметр со значением, не в CalculatedString", issues);
-        Assert.Contains("Миграция — migration.fields.E — ожидается строка с Id", issues);
-        Assert.Contains("Миграция — migration.tables.M.table — параметр Table \"NMO_Name\" не описан в схеме", issues);
-        Assert.Contains("Миграция — migration.tables.N.columns.X — \"Power\" не является колонкой Materials", issues);
-        Assert.Contains("Предупреждение: Миграция — migration.tables.N.other — неизвестное поле не используется", issues);
-        Assert.Contains("Миграция — migration.tables.O — ожидается объект", issues);
-        Assert.Contains("Миграция — migration.rename.Old — параметр \"Missing\" не описан в схеме", issues);
-        Assert.Contains("Миграция — migration.rename.NMO_Name — Id переименовывается в себя", issues);
-        Assert.Contains("Миграция — migration.rename.P — параметр \"Q_Old\" не описан в схеме", issues);
-        Assert.Contains("Предупреждение: Миграция — migration.rename.Device_Type — параметр \"Device_Type\" ещё описан в схеме; его значения будут переименованы", issues);
-        Assert.Contains("Миграция — migration.rename.template — системный Id не переименовывается", issues);
-        Assert.Contains("Миграция — migration.rename.1x — недопустимый Id", issues);
-        Assert.Contains("Предупреждение: Миграция — migration.extra — неизвестное поле не используется", issues);
-        Assert.Contains("Миграция — migration — ожидается объект", Issues("'migration': []"));
+        Assert.Contains("迁移 — migration.fields.A — 参数 \"Missing\" 未在架构中说明", issues);
+        Assert.Contains("迁移 — migration.fields.B — 参数 \"DEVICE_ID\" 未在架构中说明", issues);
+        Assert.Contains("迁移 — migration.fields.C — 字段仅迁移到有值的参数，不迁移到 Table", issues);
+        Assert.Contains("迁移 — migration.fields.D — 字段仅迁移到有值的参数，不迁移到 CalculatedString", issues);
+        Assert.Contains("迁移 — migration.fields.E — 应为 行 与 id", issues);
+        Assert.Contains("迁移 — migration.tables.M.table — 参数 Table \"NMO_Name\" 未在架构中说明", issues);
+        Assert.Contains("迁移 — migration.tables.N.columns.X — \"Power\" 不是列 Materials", issues);
+        Assert.Contains("警告：迁移 — migration.tables.N.other — 未知字段未使用", issues);
+        Assert.Contains("迁移 — migration.tables.O — 应为 对象", issues);
+        Assert.Contains("迁移 — migration.rename.Old — 参数 \"Missing\" 未在架构中说明", issues);
+        Assert.Contains("迁移 — migration.rename.NMO_Name — id 重命名为其自身", issues);
+        Assert.Contains("迁移 — migration.rename.P — 参数 \"Q_Old\" 未在架构中说明", issues);
+        Assert.Contains("警告：迁移 — migration.rename.Device_Type — 参数 \"Device_Type\" 仍在架构中说明；其值将被重命名", issues);
+        Assert.Contains("迁移 — migration.rename.template — 系统 Id 不可重命名", issues);
+        Assert.Contains("迁移 — migration.rename.1x — 无效的 Id", issues);
+        Assert.Contains("警告：迁移 — migration.extra — 未知字段未使用", issues);
+        Assert.Contains("迁移 — migration — 应为 对象", Issues("'migration': []"));
 
         var chain = Issues("'migration': { 'rename': { 'A_Old': 'B_Old', 'B_Old': 'Power' } }");
-        Assert.Contains("Миграция — migration.rename.A_Old — параметр \"B_Old\" не описан в схеме", chain);
+        Assert.Contains("迁移 — migration.rename.A_Old — 参数 \"B_Old\" 未在架构中说明", chain);
         var chained = Issues("'migration': { 'rename': { 'A_Old': 'Power', 'Power': 'Current' } }");
-        Assert.Contains("Миграция — migration.rename.A_Old — цепочка переименований: \"Power\" тоже переименовывается", chained);
+        Assert.Contains("迁移 — migration.rename.A_Old — 重命名链：\"Power\" 也将被重命名", chained);
     }
 
     [Fact]
@@ -444,7 +444,7 @@ public sealed class SchemaMigrationTests
         editor.FindParameter("Mat_Mark")!.Id = "Mat_Brand";
         var renamed = MigrationMap.Read(editor.Draft);
         Assert.Equal("Mat_Brand", renamed.Tables["Material"].Columns["Name"]);
-        Assert.DoesNotContain(new SchemaValidator().Validate(editor.Draft), issue => issue.Object == "Миграция");
+        Assert.DoesNotContain(new SchemaValidator().Validate(editor.Draft), issue => issue.Object == "迁移");
     }
 
     private static string Text(MaterialItemViewModel material) =>
@@ -485,6 +485,6 @@ public sealed class SchemaMigrationTests
         var json = text.Substring(0, at) + ParameterSchemaJsonTests.Json(migration) + "\n}\n";
         var result = ParameterSchemaJson.Load(json);
         Assert.NotNull(result.Schema);
-        return result.Issues.Where(issue => issue.Object == "Миграция").Select(issue => issue.ToString()).ToArray();
+        return result.Issues.Where(issue => issue.Object == "迁移").Select(issue => issue.ToString()).ToArray();
     }
 }

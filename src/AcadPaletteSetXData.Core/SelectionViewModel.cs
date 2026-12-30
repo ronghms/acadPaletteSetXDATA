@@ -23,7 +23,7 @@ public sealed class SelectionViewModel : ObservableObject
     {
         this.editor = editor; Editor = editor;
         if (!enableDraftPreview) editor.LoadSelection(Array.Empty<ParsedEntityData>());
-        else Status = "Предпросмотр локального черновика";
+        else Status = "本地草稿预览";
         KeepGroupCommand = new DelegateCommand(_ => RequestKeep(SelectedGroup), _ => CanChangeGroup(SelectedGroup));
         ExcludeGroupCommand = new DelegateCommand(_ => RequestExclude(SelectedGroup), _ => CanChangeGroup(SelectedGroup));
     }
@@ -56,7 +56,7 @@ public sealed class SelectionViewModel : ObservableObject
         set
         {
             if (ReferenceEquals(selectedGroup, value)) return;
-            if (value != null && !Groups.Contains(value)) throw new ArgumentException("Группа отсутствует в выделении.", nameof(value));
+            if (value != null && !Groups.Contains(value)) throw new ArgumentException("选择集中不存在该组。", nameof(value));
             SetProperty(ref selectedGroup, value);
             RaiseGroupCommands();
         }
@@ -149,7 +149,7 @@ public sealed class SelectionViewModel : ObservableObject
         set
         {
             if (ReferenceEquals(selectedEntity, value)) return;
-            if (value != null && !Entities.Contains(value)) throw new ArgumentException("Объект отсутствует в выделении.", nameof(value));
+            if (value != null && !Entities.Contains(value)) throw new ArgumentException("选择集中没有该对象。", nameof(value));
             SetProperty(ref selectedEntity, value);
             Tree.Clear();
             if (value != null) Tree.Add(value.Tree);
@@ -165,7 +165,7 @@ public sealed class SelectionViewModel : ObservableObject
 
     /// <summary>The text shown for a selection of <paramref name="count"/> objects over <paramref name="limit"/> (issue #59).</summary>
     public static string OverLimitMessage(int count, int limit) =>
-        "Выделено объектов: " + count + " — больше предела " + limit + "; панель не обрабатывает такое выделение. Предел меняется в «⚙ → Настройки…».";
+        "已选中对象：" + count + " — 超出上限 " + limit + "; 面板不会处理该选择集。上限可在“⚙ → 设置…”中修改。";
 
     /// <summary>
     /// Issue #59: the selection of <paramref name="count"/> objects is over <paramref name="limit"/> and was not read.
@@ -232,10 +232,10 @@ public sealed class SelectionViewModel : ObservableObject
         foreach (var duplicate in XDataV2.FindDuplicateDeviceIds(values))
         {
             if (byHandle.TryGetValue(duplicate.Original, out var original))
-                original.Warnings.Add(XDataV2.DeviceIdKey + " " + duplicate.DeviceId + " повторяется у объектов " + string.Join(", ", duplicate.Copies) + "; этот объект сохраняет ID.");
+                original.Warnings.Add(XDataV2.DeviceIdKey + " " + duplicate.DeviceId + " 在对象中重复 " + string.Join(", ", duplicate.Copies) + "; 此 对象 保存 id.");
             foreach (var copy in duplicate.Copies)
                 if (byHandle.TryGetValue(copy, out var entity))
-                    entity.Warnings.Add(XDataV2.DeviceIdKey + " " + duplicate.DeviceId + " совпадает с объектом " + duplicate.Original + "; копии нужен новый GUID.");
+                    entity.Warnings.Add(XDataV2.DeviceIdKey + " " + duplicate.DeviceId + " 与对象相同 " + duplicate.Original + "；副本需要新的 GUID。");
         }
     }
 
@@ -247,7 +247,7 @@ public sealed class SelectionViewModel : ObservableObject
             if (!calculation.IsUsed(result.Id)) continue;
             if (result.IsError) yield return result.Id + ": " + result.Error + ".";
             else if (result.IsStale)
-                yield return result.Id + ": записано \"" + result.Stored + "\", вычислено \"" + result.Text + "\"; значение Persist обновится при изменении исходных параметров.";
+                yield return result.Id + ": 已写入 \"" + result.Stored + "\"，计算得 \"" + result.Text + "\"；当源参数变化时，Persist 值将更新。";
         }
     }
 }

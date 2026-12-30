@@ -247,7 +247,7 @@ public partial class PropertyGridView : UserControl
             item.Click += (_, _) => { if (grid.AddParameter(option.Key)) FocusEditorLater(); };
             ParameterMenu.Items.Add(item);
         }
-        if (ParameterMenu.Items.Count == 0) ParameterMenu.Items.Add(new MenuItem { Header = "Все параметры схемы уже показаны", IsEnabled = false });
+        if (ParameterMenu.Items.Count == 0) ParameterMenu.Items.Add(new MenuItem { Header = "已显示所有架构参数", IsEnabled = false });
         ParameterMenu.PlacementTarget = AddParameterButton;
         ParameterMenu.IsOpen = true;
     }
@@ -272,12 +272,12 @@ public partial class PropertyGridView : UserControl
             TemplateMenu.Items.Add(item);
         }
         if (TemplateMenu.Items.Count == 0)
-            TemplateMenu.Items.Add(new MenuItem { Header = grid.CanEdit ? "Нет шаблонов для выбранных объектов" : "Только чтение", IsEnabled = false });
+            TemplateMenu.Items.Add(new MenuItem { Header = grid.CanEdit ? "所选对象没有模板" : "只读", IsEnabled = false });
         TemplateMenu.Items.Add(new Separator());
-        var none = new MenuItem { Header = "Без шаблона", Tag = "", IsEnabled = grid.CanEdit && grid.HasTemplate };
+        var none = new MenuItem { Header = "无模板", Tag = "", IsEnabled = grid.CanEdit && grid.HasTemplate };
         none.Click += (_, _) => grid.AssignTemplate("");
         TemplateMenu.Items.Add(none);
-        var defaults = new MenuItem { Header = "Зафиксировать значения по умолчанию", Tag = "defaults", IsEnabled = grid.HasDefaults };
+        var defaults = new MenuItem { Header = "固定默认值", Tag = "defaults", IsEnabled = grid.HasDefaults };
         defaults.Click += (_, _) => grid.CommitDefaults();
         TemplateMenu.Items.Add(defaults);
         TemplateMenu.PlacementTarget = (UIElement)sender;
@@ -299,9 +299,9 @@ public partial class PropertyGridView : UserControl
         SchemaMenu.Items.Clear();
         foreach (var (header, command) in new[]
                  {
-                     ("Редактор схемы…", PropertyGridViewModel.SchemaEdit),
-                     ("Импорт JSON…", PropertyGridViewModel.SchemaImport),
-                     ("Экспорт JSON…", PropertyGridViewModel.SchemaExport),
+                     ("架构编辑器…", PropertyGridViewModel.SchemaEdit),
+                     ("导入 JSON…", PropertyGridViewModel.SchemaImport),
+                     ("导出 JSON…", PropertyGridViewModel.SchemaExport),
                  })
         {
             var item = new MenuItem { Header = header, Tag = command, ToolTip = command, IsEnabled = grid.CanRunSchemaCommands };
@@ -311,7 +311,7 @@ public partial class PropertyGridView : UserControl
             if (command == PropertyGridViewModel.SchemaEdit) SchemaMenu.Items.Add(new Separator());
         }
         SchemaMenu.Items.Add(new Separator());
-        var settings = new MenuItem { Header = "Настройки…", Tag = SettingsCommand, ToolTip = "Общие настройки панели: скрытая группа SYSTEM, предел выделения" };
+        var settings = new MenuItem { Header = "设置…", Tag = SettingsCommand, ToolTip = "面板通用设置：隐藏的 SYSTEM 组、选择集上限" };
         settings.Click += (_, _) => OpenSettings();
         SchemaMenu.Items.Add(settings);
         SchemaMenu.PlacementTarget = SchemaButton;

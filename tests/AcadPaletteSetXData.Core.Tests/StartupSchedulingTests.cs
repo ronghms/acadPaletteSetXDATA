@@ -26,7 +26,7 @@ public sealed class StartupSchedulingTests
         readiness.DocumentCreateStarted();
         Assert.True(readiness.OpeningDocument);
         Assert.False(readiness.IsReady(true, true, true, ""));
-        Assert.Equal("чертёж открывается", readiness.WaitReason(true, true, true, ""));
+        Assert.Equal("图纸正在打开", readiness.WaitReason(true, true, true, ""));
         readiness.DocumentCreateFinished();
         Assert.True(readiness.IsReady(true, true, true, ""));
     }

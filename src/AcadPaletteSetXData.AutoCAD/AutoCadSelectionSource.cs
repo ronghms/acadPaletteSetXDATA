@@ -67,7 +67,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
                 lastReadDocument = null;
             }
             if (traceEnabled)
-                documents.MdiActiveDocument?.Editor.WriteMessage("\n[XDATAPALETTE] Отслеживание выделения {0}.\n", value ? "включено" : "выключено");
+                documents.MdiActiveDocument?.Editor.WriteMessage("\n[XDATAPALETTE] 选择集跟踪 {0}。\n", value ? "已启用" : "已禁用");
         }
     }
 
@@ -131,7 +131,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
             var selection = active.Editor.SelectImplied();
             count = selection.Status == PromptStatus.OK ? selection.Value.Count : 0;
         }
-        if (traceEnabled) active.Editor.WriteMessage("\n[XDATAPALETTE] Объектов в выделении: {0}.\n", count);
+        if (traceEnabled) active.Editor.WriteMessage("\n[XDATAPALETTE] 选择集中的对象：{0} 个。\n", count);
         return count;
     }
 
@@ -158,7 +158,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
                 }
                 catch (AcException error)
                 {
-                    snapshots.Add(new EntityDataSnapshot(id.Handle.ToString(), "Объект", Array.Empty<DataValue>(), Array.Empty<DataRecord>(), error.Message));
+                    snapshots.Add(new EntityDataSnapshot(id.Handle.ToString(), "对象", Array.Empty<DataValue>(), Array.Empty<DataRecord>(), error.Message));
                 }
             }
             // ForRead only. Disposing the transaction closes objects without modifying the DWG.
@@ -169,7 +169,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
         if (traceEnabled)
         {
             var values = AutoCadSchemaCaches.ValuesFor(active);
-            active.Editor.WriteMessage("\n[XDATAPALETTE] Прочитано объектов: {0}; {1} мс; кэш значений: {2}, разборов XDATA: {3}.\n",
+            active.Editor.WriteMessage("\n[XDATAPALETTE] 已读取对象：{0}；{1} 毫秒；值缓存：{2}，XDATA 解析：{3} 次。\n",
                 snapshots.Count, timer.ElapsedMilliseconds, values.Count, values.ParseCount);
             // CalculatedString results (TZXDATA 7.3) come from the cached values: the parse counter stays the same.
             foreach (var item in values.Get(snapshots.Take(TracedCalculations)))
@@ -190,7 +190,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
         {
             var name = CadHostApi.GetDisplayName(entity);
             if (string.IsNullOrWhiteSpace(name) && traceEnabled)
-                document?.Editor.WriteMessage("\n[XDATAPALETTE] AutoCAD не вернул имя типа {0} [{1}].\n", entity.GetType().Name, entity.Handle);
+                document?.Editor.WriteMessage("\n[XDATAPALETTE] AutoCAD 未返回类型名称 {0} [{1}]。\n", entity.GetType().Name, entity.Handle);
             return name;
         }
         catch (System.Exception error)
@@ -198,7 +198,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
             // Reported once per session in the trace: the list falls back to the .NET type names.
             if (!displayNameFailed) System.Diagnostics.Trace.WriteLine(error, "XDATAPALETTE type display name");
             if (!displayNameFailed && traceEnabled)
-                document?.Editor.WriteMessage("\n[XDATAPALETTE] Имя типа не получено от AutoCAD: {0}\n", error.Message);
+                document?.Editor.WriteMessage("\n[XDATAPALETTE] 未从 AutoCAD 获取类型名称：{0}\n", error.Message);
             displayNameFailed = true;
             return null;
         }
@@ -222,7 +222,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
                     ? selection.Value.GetObjectIds().Where(id => !id.IsNull && keep.Contains(id.Handle.ToString())).ToArray()
                     : Array.Empty<ObjectId>();
                 active.Editor.SetImpliedSelection(ids);
-                if (traceEnabled) active.Editor.WriteMessage("\n[XDATAPALETTE] Выделено объектов: {0} из {1}.\n", ids.Length, handles.Count);
+                if (traceEnabled) active.Editor.WriteMessage("\n[XDATAPALETTE] 已选中对象：{0}/{1}。\n", ids.Length, handles.Count);
             }
         }
         finally { pending = true; }
@@ -234,7 +234,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
         var active = document;
         if (disposed || active == null || !ReferenceEquals(active, lastReadDocument) ||
             !ReferenceEquals(active, documents.MdiActiveDocument) || !CadHostApi.IsIdle(active))
-            throw new InvalidOperationException("Документ изменился или выполняется команда; повторите ввод после обновления панели.");
+            throw new InvalidOperationException("文档已更改或正在执行命令；请刷新面板后重试。");
         return active;
     }
 
@@ -247,7 +247,7 @@ internal sealed class AutoCadSelectionSource : ISelectionSource, ISelectionCount
             new XDataWriter(targets => new AutoCadXDataWriteTransaction(active, targets), AutoCadSchemaCaches.ValuesFor(active)).WriteSelection(handles, edit);
         }
         finally { pending = true; }
-        if (traceEnabled) active.Editor.WriteMessage("\n[XDATAPALETTE] Записано объектов: {0}; операция {1}/{2}; {3} мс.\n", handles.Count, edit.Kind, edit.Field, timer.ElapsedMilliseconds);
+        if (traceEnabled) active.Editor.WriteMessage("\n[XDATAPALETTE] 已写入对象：{0}；操作 {1}/{2}；{3} 毫秒。\n", handles.Count, edit.Kind, edit.Field, timer.ElapsedMilliseconds);
     }
 
     public void Dispose()

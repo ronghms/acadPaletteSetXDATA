@@ -109,7 +109,7 @@ public sealed class SelectionController : IDisposable
         catch (Exception error)
         {
             Trace.WriteLine(error, "XDATAPALETTE selection read");
-            model.Apply(Array.Empty<EntityDataSnapshot>(), "Ошибка чтения: " + error.Message);
+            model.Apply(Array.Empty<EntityDataSnapshot>(), "读取错误：" + error.Message);
         }
     }
 
@@ -125,8 +125,8 @@ public sealed class SelectionController : IDisposable
         {
             Trace.WriteLine(error, "XDATAPALETTE selection write");
             // The group is rolled back: the fresh values come back with the error, the selection is kept.
-            try { model.Apply(source.ReadSelection(), "Ошибка записи: " + error.Message, (source as IObjectValuesSource)?.Values); }
-            catch { model.Apply(Array.Empty<EntityDataSnapshot>(), "Ошибка записи: " + error.Message); }
+            try { model.Apply(source.ReadSelection(), "写入错误：" + error.Message, (source as IObjectValuesSource)?.Values); }
+            catch { model.Apply(Array.Empty<EntityDataSnapshot>(), "写入错误：" + error.Message); }
         }
     }
 
@@ -142,8 +142,8 @@ public sealed class SelectionController : IDisposable
         catch (Exception error)
         {
             Trace.WriteLine(error, "XDATAPALETTE selection change");
-            try { model.Apply(source.ReadSelection(), "Ошибка выделения: " + error.Message, (source as IObjectValuesSource)?.Values); }
-            catch { model.Apply(Array.Empty<EntityDataSnapshot>(), "Ошибка выделения: " + error.Message); }
+            try { model.Apply(source.ReadSelection(), "选择集错误：" + error.Message, (source as IObjectValuesSource)?.Values); }
+            catch { model.Apply(Array.Empty<EntityDataSnapshot>(), "选择集错误：" + error.Message); }
         }
     }
 

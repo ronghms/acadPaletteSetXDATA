@@ -71,13 +71,13 @@ public sealed class CalculatedStringTests
         var formulas = snapshot.Formulas;
         Assert.True(formulas.Find("A")!.InCycle);
         Assert.True(formulas.Find("B")!.InCycle);
-        Assert.Contains("циклическая ссылка: A → B → A", formulas.Find("A")!.Errors);
-        Assert.Contains("циклическая ссылка: B → A → B", formulas.Find("B")!.Errors);
-        Assert.Contains("циклическая ссылка: Self → Self", formulas.Find("Self")!.Errors);
+        Assert.Contains("循环引用：A → B → A", formulas.Find("A")!.Errors);
+        Assert.Contains("循环引用：B → A → B", formulas.Find("B")!.Errors);
+        Assert.Contains("循环引用：Self → Self", formulas.Find("Self")!.Errors);
         Assert.False(formulas.Find("C")!.InCycle);
-        Assert.Contains("зависит от ошибочного параметра A", formulas.Find("C")!.Errors);
+        Assert.Contains("依赖于错误的参数 A", formulas.Find("C")!.Errors);
         Assert.Empty(formulas.Find("U")!.Errors);
-        Assert.Contains("незакрытая ссылка", formulas.Find("Bad")!.Error);
+        Assert.Contains("@@[ 引用未闭合", formulas.Find("Bad")!.Error);
         Assert.Equal(new[] { "A", "B", "C", "Self", "Bad" }.OrderBy(id => id), formulas.Diagnostics.Select(line => line.Split(':')[0]).OrderBy(id => id));
         // The schema validator, which refuses the import, finds the same cycles.
         var issues = new SchemaValidator().Validate(snapshot.Schema!);
@@ -86,7 +86,7 @@ public sealed class CalculatedStringTests
         // An unknown reference stays in the text; references inside a cycle have no value and stay as well.
         var calculation = Calculate(V2("X", Pair("S", "s")), snapshot);
         Assert.Equal("@@[Missing] и s", calculation.Text("U"));
-        Assert.Equal("неизвестная ссылка @@[Missing]", calculation.Find("U")!.EvaluationError);
+        Assert.Equal("未知引用 @@[Missing]", calculation.Find("U")!.EvaluationError);
         Assert.Equal("@@[B]-a", calculation.Text("A"));
         Assert.Equal("@@[A]-b", calculation.Text("B"));
         Assert.Equal("@@[B]-a!", calculation.Text("C"));
@@ -98,10 +98,10 @@ public sealed class CalculatedStringTests
         var selection = new PaletteViewModel().Selection;
         selection.Apply(new[] { V2("X", Pair(XDataV2.TemplateKey, "T"), Pair("S", "s")), V2("Y", Pair("S", "s")) }, null, cache);
         var warnings = selection.Entities[0].Warnings;
-        Assert.Contains(warnings, warning => warning.StartsWith("A: циклическая ссылка: A → B → A", StringComparison.Ordinal));
-        Assert.Contains("U: неизвестная ссылка @@[Missing].", warnings);
+        Assert.Contains(warnings, warning => warning.StartsWith("A: 循环引用：A → B → A", StringComparison.Ordinal));
+        Assert.Contains("U: 未知引用 @@[Missing].", warnings);
         Assert.DoesNotContain(warnings, warning => warning.StartsWith("Self:", StringComparison.Ordinal));
-        Assert.DoesNotContain(selection.Entities[1].Warnings, warning => warning.Contains("ссылка"));
+        Assert.DoesNotContain(selection.Entities[1].Warnings, warning => warning.Contains("引用"));
         Assert.Equal("@@[Missing] и s", selection.Calculations[0].Text("U"));
     }
 
@@ -164,11 +164,11 @@ public sealed class CalculatedStringTests
     [Fact]
     public void TraceDescribesTheFormulasOfTheObject()
     {
-        Assert.Equal("A: Name = «ЩУ1.3»; Full = «Щит ЩУ1.3 (220 В)»", Calculate(V2("A", Pair("HD", "ЩУ1"), Pair("Group", "3"))).Describe());
-        Assert.Equal("B: Name = «ЩУ1.3» *; Full = «Щит ЩУ1.3 (220 В)»",
+        Assert.Equal("A: Name = “ЩУ1.3”; Full = “Щит ЩУ1.3 (220 В)”", Calculate(V2("A", Pair("HD", "ЩУ1"), Pair("Group", "3"))).Describe());
+        Assert.Equal("B: Name = “ЩУ1.3” *; Full = “Щит ЩУ1.3 (220 В)”",
             Calculate(V2("B", Pair("HD", "ЩУ1"), Pair("Group", "3"), Pair("Name", "старое"))).Describe());
-        Assert.Equal("C: формул нет", Calculate(V2("C", Pair("Other", "x"))).Describe());
-        Assert.Equal("D: U = «@@[Missing] и s» !", Calculate(V2("D", Pair("S", "s")), Snapshot(Broken)).Describe());
+        Assert.Equal("C: 无公式", Calculate(V2("C", Pair("Other", "x"))).Describe());
+        Assert.Equal("D: U = “@@[Missing] и s” !", Calculate(V2("D", Pair("S", "s")), Snapshot(Broken)).Describe());
     }
 
     [Fact]
@@ -179,7 +179,7 @@ public sealed class CalculatedStringTests
         var c = Calculate(V2("C", Pair("HD", "ЩУ1"), Pair("Group", "3")));
         Assert.Equal("ЩУ1.3", ObjectCalculation.Merge(new[] { a, c }, "Name"));
         Assert.Null(ObjectCalculation.Common(new[] { a, b, c }, "Name"));
-        Assert.Equal("Разное", ObjectCalculation.Merge(new[] { a, b, c }, "Name"));
+        Assert.Equal("混合", ObjectCalculation.Merge(new[] { a, b, c }, "Name"));
         // Each object computes its own result: the common part is not merged into the formula text.
         Assert.Equal("Щит ЩУ1.3 (220 В)", ObjectCalculation.Merge(new[] { a, c }, "Full"));
         Assert.Equal(ObjectCalculation.Various, ObjectCalculation.Merge(new[] { a, b }, "Full"));
@@ -189,14 +189,14 @@ public sealed class CalculatedStringTests
     public void ValuesAreSubstitutedBySection72()
     {
         var calculation = Calculate(V2("A", Pair("Power", 2.5), Pair("Ratio", 0.125), Pair("Count", 3), Pair("InSpec", true), Pair("Voltage", "_380"), Pair("Note", "п. 1")));
-        Assert.Equal("2,50 кВт; 0,125; 3 шт; Да; _380; @@ п. 1", calculation.Text("Spec"));
+        Assert.Equal("2,50 кВт; 0,125; 3 шт; 是; _380; @@ п. 1", calculation.Text("Spec"));
         Assert.Equal("Щит . (380 В)", calculation.Text("Full"));
         var invariant = new ObjectCalculation(calculation.Source, CultureInfo.InvariantCulture);
-        Assert.Equal("2.50 кВт; 0.125; 3 шт; Да; _380; @@ п. 1", invariant.Text("Spec"));
+        Assert.Equal("2.50 кВт; 0.125; 3 шт; 是; _380; @@ п. 1", invariant.Text("Spec"));
 
         // Missing values: the parameter default, otherwise empty; Boolean false is «Нет».
         var empty = Calculate(V2("B", Pair("InSpec", false)));
-        Assert.Equal("0,00 кВт; ;  шт; Нет; _220; @@ нет", empty.Text("Spec"));
+        Assert.Equal("0,00 кВт; ;  шт; 否; _220; @@ нет", empty.Text("Spec"));
         // The template default overrides the parameter default.
         var device = Calculate(V2("C", Pair(XDataV2.TemplateKey, "DEVICE"), Pair("HD", "ЩУ1")));
         Assert.EndsWith("@@ шаблон", device.Text("Spec"));

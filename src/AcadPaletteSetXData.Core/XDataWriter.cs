@@ -55,13 +55,13 @@ public sealed class XDataWriter : ISelectionWriter
         if (handles == null) throw new ArgumentNullException(nameof(handles));
         if (change == null) throw new ArgumentNullException(nameof(change));
         if (handles.Count == 0 || handles.Distinct(StringComparer.Ordinal).Count() != handles.Count)
-            throw new InvalidOperationException("Нет объектов для записи или повторяются идентификаторы.");
+            throw new InvalidOperationException("没有可写入的对象，或存在重复的标识符。");
 
         using var transaction = beginTransaction(handles);
         var snapshots = transaction.Snapshots;
         if (snapshots.Count != handles.Count ||
             !new HashSet<string>(snapshots.Select(s => s.Handle), StringComparer.Ordinal).SetEquals(handles))
-            throw new InvalidOperationException("Выделение изменилось; повторите ввод после обновления панели.");
+            throw new InvalidOperationException("选择集已更改；请刷新面板后重试。");
 
         var changes = new List<EntityDataSnapshot>();
         foreach (var before in snapshots)
@@ -69,16 +69,16 @@ public sealed class XDataWriter : ISelectionWriter
             var after = change(before);
             if (ReferenceEquals(after, before)) continue;
             if (!string.Equals(after.Handle, before.Handle, StringComparison.Ordinal))
-                throw new InvalidOperationException("Изменение объекта " + before.Handle + " вернуло данные другого объекта.");
+                throw new InvalidOperationException("修改对象 " + before.Handle + " 返回了另一对象的数据。");
             foreach (var value in after.XData.Where(v => v.TypeCode == 1000))
                 if (!(value.Value is string text) || Encoding.UTF8.GetByteCount(text) > ParameterTypeRegistry.MaxStringBytes)
-                    throw new InvalidOperationException("Строка XDATA превышает 255 байт; используйте более короткое значение.");
+                    throw new InvalidOperationException("XDATA 字符串超过 255 字节；请使用更短的值。");
             if (SameData(before, after)) continue;
             var size = XDataV2.EstimateSize(after.XData);
             // The estimate is conservative: an object already above it may still shrink.
             if (size > XDataV2.MaxXDataBytes && size > XDataV2.EstimateSize(before.XData))
-                throw new InvalidOperationException("XDATA объекта " + before.Handle + " превысит " + XDataV2.MaxXDataBytes +
-                    " байт (оценка " + size + "); операция отменена для всех объектов.");
+                throw new InvalidOperationException("XDATA 对象 " + before.Handle + " 将超过 " + XDataV2.MaxXDataBytes +
+                    " 字节（估计 " + size + "); 操作 已取消 对所有 个对象.");
             changes.Add(after);
         }
 

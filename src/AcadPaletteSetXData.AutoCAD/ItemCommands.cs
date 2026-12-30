@@ -45,7 +45,7 @@ public static class ItemCommands
             var values = AutoCadSchemaCaches.ValuesFor(document);
             var schema = values.Schema;
             if (!HasRepeats(editor, schema)) return;
-            var selection = editor.GetSelection(new PromptSelectionOptions { MessageForAdding = add ? "\nОбъекты для новой записи" : "\nОбъекты, у которых удалить последнюю запись" });
+            var selection = editor.GetSelection(new PromptSelectionOptions { MessageForAdding = add ? "\n要添加新记录的对象" : "\n要删除末条记录的对象" });
             if (selection.Status != PromptStatus.OK) return;
             var ids = selection.Value.GetObjectIds();
             var repeat = AskCollection(editor, schema);
@@ -63,14 +63,14 @@ public static class ItemCommands
             var numbers = objects.Select(item => RepeatItemCommands.Last(item, repeat) + (add ? 1 : 0)).ToArray();
             if (!add && numbers.All(number => number == 0))
             {
-                editor.WriteMessage("\nУ выбранных объектов нет записей «{0}»; чертёж не изменён.\n", RepeatItems.CollectionCaption(repeat));
+                editor.WriteMessage("\n所选对象没有“{0}”记录；图纸未修改。\n", RepeatItems.CollectionCaption(repeat));
                 return;
             }
             var edit = add ? SelectionEdit.AddItem(repeat.Id!, cells) : SelectionEdit.RemoveLastItem(repeat.Id!);
             Write(document, ids, add, values, edit);
-            editor.WriteMessage("\n{0}. Отмена — одной командой U.\n", RepeatItemCommands.Summary(add ? "Добавлено" : "Удалено", repeat, numbers));
+            editor.WriteMessage("\n{0}. 输入 U 可一次撤销。\n", RepeatItemCommands.Summary(add ? "已添加" : "已删除", repeat, numbers));
         }
-        catch (System.Exception error) { editor.WriteMessage(add ? "\nЗапись не добавлена: {0}\n" : "\nЗапись не удалена: {0}\n", error.Message); }
+        catch (System.Exception error) { editor.WriteMessage(add ? "\n未添加记录：{0}\n" : "\n未删除记录：{0}\n", error.Message); }
     }
 
     /// <summary><c>(velec-item-add ent "conn" '(("target" . "ЩО1.1")))</c> → the number of the new record, or nil with a message.</summary>
@@ -121,18 +121,18 @@ public static class ItemCommands
         {
             var list = RepeatItemCommands.Arguments(arguments?.AsArray().Select(value => new DataValue(value.TypeCode, value.Value ?? "")).ToArray());
             if (list.Count < min || list.Count > max)
-                throw new ArgumentException("ожидается " + (min == max ? min.ToString() : min + "–" + max) + " аргумента: (" + name + " ename \"набор\"" +
-                    (name == "velec-item-get" ? " номер" : name == "velec-item-add" ? " [поля]" : "") + ").");
+                throw new ArgumentException("应为 " + (min == max ? min.ToString() : min + "–" + max) + " 参数：（" + name + " ename “集”" +
+                    (name == "velec-item-get" ? " 编号" : name == "velec-item-add" ? " [字段]" : "") + ").");
             if (list[0].Count != 1 || !(list[0][0].Value is ObjectId id) || id.IsNull || id.IsErased)
-                throw new ArgumentException("первый аргумент — объект чертежа (ename).");
-            if (list[1].Count != 1 || !(list[1][0].Value is string collection)) throw new ArgumentException("второй аргумент — Id набора записей, например \"spec\".");
+                throw new ArgumentException("第一个 参数 — 对象 图纸 (ename).");
+            if (list[1].Count != 1 || !(list[1][0].Value is string collection)) throw new ArgumentException("第二个参数为记录集的 Id，例如 \"spec\"。");
             var values = AutoCadSchemaCaches.ValuesFor(document);
             var schema = values.Schema;
-            if (schema.Schema is null) throw new InvalidOperationException("в чертеже нет схемы параметров; выполните VELEC_SCHEMA_IMPORT.");
+            if (schema.Schema is null) throw new InvalidOperationException("图纸中没有参数架构；请执行 VELEC_SCHEMA_IMPORT。");
             var repeat = RepeatItemCommands.Find(schema, collection)
-                ?? throw new ArgumentException("в схеме нет набора записей «" + collection + "» (есть: " + RepeatItemCommands.Options(schema) + ").");
+                ?? throw new ArgumentException("架构中没有记录集“" + collection + "” (有: " + RepeatItemCommands.Options(schema) + ").");
             var snapshot = TemplateCommands.Read(document.Database, new[] { id }).SingleOrDefault()
-                ?? throw new ArgumentException("объект не является примитивом чертежа.");
+                ?? throw new ArgumentException("对象不是图纸图元。");
             return body(document, id, values.Get(snapshot), repeat, list.Skip(2).ToArray());
         }
         catch (System.Exception error)
@@ -145,7 +145,7 @@ public static class ItemCommands
     private static void Write(Document document, IReadOnlyList<ObjectId> ids, bool add, ObjectValuesCache values, SelectionEdit edit)
     {
         var handles = ids.Select(item => item.Handle.ToString()).ToArray();
-        var command = add ? ("VELEC_ITEM_ADD", "Добавление записи") : ("VELEC_ITEM_REMOVE_LAST", "Удаление последней записи");
+        var command = add ? ("VELEC_ITEM_ADD", "添加记录") : ("VELEC_ITEM_REMOVE_LAST", "删除最后一条记录");
         // One transaction for the whole selection: a record that does not fit 16 KB of any object writes nothing.
         new XDataWriter(targets => new AutoCadXDataWriteTransaction(document, targets, ids, command), values).WriteSelection(handles, edit);
     }
@@ -154,11 +154,11 @@ public static class ItemCommands
     {
         if (schema.Schema is null)
         {
-            editor.WriteMessage("\nВ чертеже нет схемы параметров (словарь {0}); выполните VELEC_SCHEMA_IMPORT.\n", DrawingNames.NodRoot);
+            editor.WriteMessage("\n图纸中没有参数架构（字典 {0}）；请执行 VELEC_SCHEMA_IMPORT。\n", DrawingNames.NodRoot);
             return false;
         }
         if (schema.Parameters.Repeats.Count != 0) return true;
-        editor.WriteMessage("\nВ схеме нет наборов записей (параметров типа Repeat).\n");
+        editor.WriteMessage("\n架构中没有记录集（Repeat 类型参数）。\n");
         return false;
     }
 
@@ -168,13 +168,13 @@ public static class ItemCommands
         var single = schema.Parameters.Repeats.Count == 1 ? schema.Parameters.Repeats[0] : null;
         while (true)
         {
-            var answer = editor.GetString(new PromptStringOptions("\nНабор записей [" + RepeatItemCommands.Options(schema) + "]" +
+            var answer = editor.GetString(new PromptStringOptions("\n记录集 [" + RepeatItemCommands.Options(schema) + "]" +
                 (single is null ? "" : " <" + single.Id + ">")) { AllowSpaces = false });
             if (answer.Status != PromptStatus.OK) return null;
             if (answer.StringResult.Length == 0) { if (single != null) return single; continue; }
             var found = RepeatItemCommands.Find(schema, answer.StringResult);
             if (found != null) return found;
-            editor.WriteMessage("\nНет такого набора записей: {0}.", answer.StringResult);
+            editor.WriteMessage("\n不存在该记录集：{0}。", answer.StringResult);
         }
     }
 }

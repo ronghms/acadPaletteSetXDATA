@@ -36,11 +36,11 @@ public sealed class StartupReadiness
     /// <summary>Why the startup work waits; null when it may run. For the trace only.</summary>
     public string? WaitReason(bool hasActiveDocument, bool applicationQuiescent, bool editorQuiescent, string? commandInProgress)
     {
-        if (!hasActiveDocument) return "нет активного чертежа";
-        if (openingDocument) return "чертёж открывается";
-        if (!applicationQuiescent) return "AutoCAD выполняет команду, сценарий или LISP";
-        if (!editorQuiescent) return "редактор ждёт ввода";
-        if (!string.IsNullOrEmpty(commandInProgress)) return "выполняется команда " + commandInProgress;
+        if (!hasActiveDocument) return "没有活动图纸";
+        if (openingDocument) return "图纸正在打开";
+        if (!applicationQuiescent) return "AutoCAD 正在执行命令、脚本或 LISP";
+        if (!editorQuiescent) return "编辑器正在等待输入";
+        if (!string.IsNullOrEmpty(commandInProgress)) return "正在执行命令 " + commandInProgress;
         return null;
     }
 }

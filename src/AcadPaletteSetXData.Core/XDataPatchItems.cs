@@ -16,7 +16,7 @@ public sealed partial class XDataPatch
     private SchemaParameter? EditItems(List<Node> nodes, SelectionEdit edit, SchemaSnapshot schema, string name)
     {
         var repeat = schema.Parameters.FindRepeat(edit.Field)
-            ?? throw new InvalidOperationException("Параметр " + edit.Field + " не является набором записей (Repeat) схемы.");
+            ?? throw new InvalidOperationException("参数 " + edit.Field + " 不是架构中的记录集（Repeat）。");
         var numbers = Numbers(nodes, repeat);
         switch (edit.Kind)
         {
@@ -24,10 +24,10 @@ public sealed partial class XDataPatch
             {
                 var number = numbers.Count == 0 ? 1 : numbers[numbers.Count - 1] + 1;
                 if (number.ToString(CultureInfo.InvariantCulture).Length > RepeatItems.MaxNumberDigits)
-                    throw new InvalidOperationException(name + "слишком много записей " + repeat.Id + "; новая запись не добавлена.");
+                    throw new InvalidOperationException(name + "记录过多 " + repeat.Id + "；未添加新记录。");
                 foreach (var cell in edit.Cells)
                     if (!repeat.Fields!.Any(field => string.Equals(field.Suffix, cell.Key, StringComparison.OrdinalIgnoreCase)))
-                        throw new ArgumentException("У записи " + repeat.Id + " нет поля «" + cell.Key + "» (поля: " +
+                        throw new ArgumentException("记录的 " + repeat.Id + " 没有字段 “" + cell.Key + "” (字段: " +
                             string.Join(", ", repeat.Fields!.Select(field => field.Suffix)) + ").", nameof(edit));
                 var at = nodes.FindLastIndex(node => RepeatItems.NumberOf(repeat, node.Id) != 0) + 1;
                 if (at == 0) at = nodes.Count;
@@ -35,15 +35,15 @@ public sealed partial class XDataPatch
                 {
                     var id = RepeatItems.ItemId(repeat.Id!, number, field.Suffix);
                     if (id.Length > SchemaValidator.MaxIdLength)
-                        throw new InvalidOperationException(name + "Id " + id + " длиннее " + SchemaValidator.MaxIdLength + " символов; новая запись не добавлена.");
+                        throw new InvalidOperationException(name + "Id " + id + " 长于 " + SchemaValidator.MaxIdLength + " 个字符；未添加新记录。");
                     if (!schema.Parameters.TryGetValue(id, out var instance) || !schema.Parameters.IsDeclared(field.Parameter))
-                        throw new InvalidOperationException("Поле «" + field.Suffix + "» записи " + repeat.Id + ": параметр " + field.Parameter +
-                            " не описан в схеме или не является скалярным.");
-                    var type = types.Find(instance.Type) ?? throw new InvalidOperationException("Тип \"" + instance.Type + "\" параметра " + field.Parameter + " не поддерживается.");
+                        throw new InvalidOperationException("字段“" + field.Suffix + "” 记录 " + repeat.Id + ": 参数 " + field.Parameter +
+                            " 未在架构中说明，或不是标量值。");
+                    var type = types.Find(instance.Type) ?? throw new InvalidOperationException("类型 \"" + instance.Type + "\" 参数 " + field.Parameter + " 不支持.");
                     var given = edit.Cells.FirstOrDefault(cell => string.Equals(cell.Key, field.Suffix, StringComparison.OrdinalIgnoreCase));
                     var value = given.Key != null ? given.Value
                         : RepeatItems.DefaultValue(schema.Parameters[field.Parameter], id2 => id2 != null && schema.Enums.TryGetValue(id2, out var found) ? found : null, types)
-                          ?? throw new InvalidOperationException("Поле «" + field.Suffix + "» записи " + repeat.Id + ": нет значения по умолчанию.");
+                          ?? throw new InvalidOperationException("字段“" + field.Suffix + "” 记录 " + repeat.Id + ": 没有默认值。");
                     nodes.Insert(at++, Pair(id, type.ToXData(Convert(instance, type, value, schema))));
                 }
                 return repeat;
@@ -66,8 +66,8 @@ public sealed partial class XDataPatch
                 if (!numbers.Contains(edit.Number)) return null;
                 var other = edit.Number + edit.Offset;
                 if (!numbers.Contains(other))
-                    throw new InvalidOperationException(name + "нет записи «" + RepeatItems.Caption(repeat, Math.Max(other, 1)) + "»; запись «" +
-                        RepeatItems.Caption(repeat, edit.Number) + "» не перемещена.");
+                    throw new InvalidOperationException(name + "没有 记录 “" + RepeatItems.Caption(repeat, Math.Max(other, 1)) + "”; 记录 “" +
+                        RepeatItems.Caption(repeat, edit.Number) + "”未移动。");
                 for (var i = 0; i < nodes.Count; i++)
                 {
                     var number = RepeatItems.NumberOf(repeat, nodes[i].Id);
@@ -76,7 +76,7 @@ public sealed partial class XDataPatch
                 }
                 return repeat;
             }
-            default: throw new ArgumentException("Неизвестная операция.", nameof(edit));
+            default: throw new ArgumentException("未知操作。", nameof(edit));
         }
     }
 

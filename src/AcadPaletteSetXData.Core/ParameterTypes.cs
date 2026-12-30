@@ -80,10 +80,10 @@ public sealed class ParameterTypeRegistry
         public bool IsScalar => true;
         public string? CheckValue(JsonValue value, SchemaParameter parameter, ParameterSchema schema)
         {
-            if (!(value is JsonString text)) return "ожидается строка";
-            if (Utf8Length(text.Value) > MaxStringBytes) return "строка длиннее " + MaxStringBytes + " байт UTF-8";
+            if (!(value is JsonString text)) return "应为 行";
+            if (Utf8Length(text.Value) > MaxStringBytes) return "行 长于 " + MaxStringBytes + " 字节 UTF-8";
             var maxLength = parameter.Editor?.MaxLength;
-            return maxLength.HasValue && text.Value.Length > maxLength.Value ? "строка длиннее maxLength = " + maxLength.Value : null;
+            return maxLength.HasValue && text.Value.Length > maxLength.Value ? "行 长于 maxLength = " + maxLength.Value : null;
         }
         public int XDataCode => 1000;
         public bool TryRead(DataValue stored, out object value) => ReadText(stored, out value);
@@ -99,14 +99,14 @@ public sealed class ParameterTypeRegistry
         public bool IsScalar => true;
         public string? CheckValue(JsonValue value, SchemaParameter parameter, ParameterSchema schema)
         {
-            if (!(value is JsonNumber number)) return Kind == ParameterKind.Integer ? "ожидается целое число" : "ожидается число";
+            if (!(value is JsonNumber number)) return Kind == ParameterKind.Integer ? "应为整数" : "应为数字";
             // Integer is stored as 1071, a 32-bit value (TZXDATA 6.3).
-            if (Kind == ParameterKind.Integer && !number.TryGetInt32(out _)) return "ожидается 32-битное целое число";
+            if (Kind == ParameterKind.Integer && !number.TryGetInt32(out _)) return "应为 32 位整数";
             var result = number.ToDouble();
-            if (double.IsInfinity(result)) return "число вне диапазона Double";
+            if (double.IsInfinity(result)) return "数值超出 Double 范围";
             var editor = parameter.Editor;
-            if (editor?.Min is double min && result < min) return "значение меньше min";
-            if (editor?.Max is double max && result > max) return "значение больше max";
+            if (editor?.Min is double min && result < min) return "值小于 min";
+            if (editor?.Max is double max && result > max) return "值大于 max";
             return null;
         }
         public int XDataCode => Kind == ParameterKind.Integer ? 1071 : 1040;
@@ -125,23 +125,23 @@ public sealed class ParameterTypeRegistry
                 case int number when Kind == ParameterKind.Integer: converted = number; return null;
                 case short number: return Convert((int)number, out converted);
                 case long number:
-                    if (Kind == ParameterKind.Integer && (number < int.MinValue || number > int.MaxValue)) return "ожидается 32-битное целое число";
+                    if (Kind == ParameterKind.Integer && (number < int.MinValue || number > int.MaxValue)) return "应为 32 位整数";
                     converted = Kind == ParameterKind.Integer ? (object)(int)number : number; return null;
                 case int number: converted = (double)number; return null;
                 case double number:
-                    if (double.IsNaN(number) || double.IsInfinity(number)) return "ожидается конечное число";
+                    if (double.IsNaN(number) || double.IsInfinity(number)) return "应为有限数值";
                     if (Kind == ParameterKind.Double) { converted = number; return null; }
-                    if (Math.Floor(number) != number || number < int.MinValue || number > int.MaxValue) return "ожидается 32-битное целое число";
+                    if (Math.Floor(number) != number || number < int.MinValue || number > int.MaxValue) return "应为 32 位整数";
                     converted = (int)number; return null;
                 case string text:
                     // A comma is accepted as the decimal separator of the Russian culture.
                     var trimmed = text.Trim();
                     if (Kind == ParameterKind.Integer)
                         return int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out var integer)
-                            ? Convert(integer, out converted) : "ожидается 32-битное целое число";
+                            ? Convert(integer, out converted) : "应为 32 位整数";
                     return double.TryParse(trimmed.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var real)
-                        ? Convert(real, out converted) : "ожидается число";
-                default: return Kind == ParameterKind.Integer ? "ожидается целое число" : "ожидается число";
+                        ? Convert(real, out converted) : "应为数字";
+                default: return Kind == ParameterKind.Integer ? "应为整数" : "应为数字";
             }
         }
         public DataValue ToXData(object value) => Kind == ParameterKind.Integer ? new DataValue(1071, (int)value) : new DataValue(1040, (double)value);
@@ -153,7 +153,7 @@ public sealed class ParameterTypeRegistry
         public ParameterKind Kind => ParameterKind.Boolean;
         public bool IsScalar => true;
         public string? CheckValue(JsonValue value, SchemaParameter parameter, ParameterSchema schema) =>
-            value is JsonBoolean ? null : "ожидается true или false";
+            value is JsonBoolean ? null : "应为 true 或 false";
         public int XDataCode => 1070;
         public bool TryRead(DataValue stored, out object value)
         {
@@ -173,10 +173,10 @@ public sealed class ParameterTypeRegistry
                 case int number when number == 0 || number == 1: converted = number == 1; return null;
                 case string text:
                     var trimmed = text.Trim();
-                    if (trimmed == "1" || trimmed.Equals("true", StringComparison.OrdinalIgnoreCase) || trimmed == "Да") { converted = true; return null; }
-                    if (trimmed == "0" || trimmed.Equals("false", StringComparison.OrdinalIgnoreCase) || trimmed == "Нет") { converted = false; return null; }
-                    return "ожидается true или false";
-                default: return "ожидается true или false";
+                    if (trimmed == "1" || trimmed.Equals("true", StringComparison.OrdinalIgnoreCase) || trimmed == "Да" || trimmed == "是") { converted = true; return null; }
+                    if (trimmed == "0" || trimmed.Equals("false", StringComparison.OrdinalIgnoreCase) || trimmed == "Нет" || trimmed == "否") { converted = false; return null; }
+                    return "应为 true 或 false";
+                default: return "应为 true 或 false";
             }
         }
         public DataValue ToXData(object value) => new DataValue(1070, (short)((bool)value ? 1 : 0));
@@ -190,11 +190,11 @@ public sealed class ParameterTypeRegistry
         public string? CheckValue(JsonValue value, SchemaParameter parameter, ParameterSchema schema)
         {
             // XDATA stores the key, not the caption (TZXDATA 6.1, П5).
-            if (!(value is JsonString key)) return "ожидается ключ справочника (строка)";
-            if (Utf8Length(key.Value) > MaxStringBytes) return "ключ длиннее " + MaxStringBytes + " байт UTF-8";
+            if (!(value is JsonString key)) return "应为 键 字典 (行)";
+            if (Utf8Length(key.Value) > MaxStringBytes) return "键 长于 " + MaxStringBytes + " 字节 UTF-8";
             var reference = schema.FindEnum(parameter.Enum);
             if (reference is null || parameter.Editor?.AllowCustom == true) return null;
-            return reference.FindItem(key.Value) is null ? "ключ \"" + key.Value + "\" отсутствует в справочнике " + reference.Id : null;
+            return reference.FindItem(key.Value) is null ? "键 \"" + key.Value + "\" 不在字典 " + reference.Id : null;
         }
         public int XDataCode => 1000;
         public bool TryRead(DataValue stored, out object value) => ReadText(stored, out value);
@@ -209,8 +209,8 @@ public sealed class ParameterTypeRegistry
         public bool IsScalar => true;
         public string? CheckValue(JsonValue value, SchemaParameter parameter, ParameterSchema schema)
         {
-            if (!(value is JsonString text)) return "ожидается строка";
-            return Utf8Length(text.Value) > MaxStringBytes ? "строка длиннее " + MaxStringBytes + " байт UTF-8" : null;
+            if (!(value is JsonString text)) return "应为 行";
+            return Utf8Length(text.Value) > MaxStringBytes ? "行 长于 " + MaxStringBytes + " 字节 UTF-8" : null;
         }
         public int XDataCode => 1000;
         public bool TryRead(DataValue stored, out object value) => ReadText(stored, out value);
@@ -224,11 +224,11 @@ public sealed class ParameterTypeRegistry
         public ParameterKind Kind => ParameterKind.Table;
         public bool IsScalar => false;
         public string? CheckValue(JsonValue value, SchemaParameter parameter, ParameterSchema schema) =>
-            "значение по умолчанию для Table не поддерживается";
+            "默认值 用于 Table 不支持";
         public int XDataCode => 0;
         public bool TryRead(DataValue stored, out object value) { value = stored.Value; return false; }
-        public string? Convert(object value, out object converted) { converted = value; return "значение Table задаётся строками"; }
-        public DataValue ToXData(object value) => throw new InvalidOperationException("Table хранится списком строк.");
+        public string? Convert(object value, out object converted) { converted = value; return "Table 的值由字符串行指定"; }
+        public DataValue ToXData(object value) => throw new InvalidOperationException("Table 以字符串列表形式存储。");
     }
 
     /// <summary>
@@ -241,11 +241,11 @@ public sealed class ParameterTypeRegistry
         public ParameterKind Kind => ParameterKind.Repeat;
         public bool IsScalar => false;
         public string? CheckValue(JsonValue value, SchemaParameter parameter, ParameterSchema schema) =>
-            "значение по умолчанию для Repeat не поддерживается";
+            "默认值 用于 Repeat 不支持";
         public int XDataCode => 0;
         public bool TryRead(DataValue stored, out object value) { value = stored.Value; return false; }
-        public string? Convert(object value, out object converted) { converted = value; return "значение Repeat задаётся записями"; }
-        public DataValue ToXData(object value) => throw new InvalidOperationException("Repeat хранится полями записей.");
+        public string? Convert(object value, out object converted) { converted = value; return "Repeat 的值由记录指定"; }
+        public DataValue ToXData(object value) => throw new InvalidOperationException("Repeat 以记录字段形式存储。");
     }
 
     private static bool ReadText(DataValue stored, out object value)
@@ -257,7 +257,7 @@ public sealed class ParameterTypeRegistry
     private static string? ConvertText(object value, out object converted)
     {
         converted = value is IFormattable formatted ? formatted.ToString(null, CultureInfo.InvariantCulture) : value as string ?? "";
-        return value is string || value is IFormattable ? null : "ожидается строка";
+        return value is string || value is IFormattable ? null : "应为 行";
     }
 }
 
@@ -344,7 +344,7 @@ public static class CalculatedFormat
         end = quoted && quoteEnd < 0 ? -1 : format.IndexOf(']', quoted ? quoteEnd + 1 : bodyStart);
         if (end < 0)
         {
-            error = "незакрытая ссылка @@[ в позиции " + start.ToString(CultureInfo.InvariantCulture);
+            error = "@@[ 引用未闭合，位置 " + start.ToString(CultureInfo.InvariantCulture);
             return null;
         }
         var body = format.Substring(bodyStart, end - bodyStart);
@@ -368,7 +368,7 @@ public static class CalculatedFormat
             if (SchemaValidator.IsValidId(id) && (modifier == null || modifier == "key"))
                 return FormatFragment.Parameter(id, modifier != null);
         }
-        error = "недопустимая ссылка @@[" + body + "]";
+        error = "无效引用 @@[" + body + "]";
         return null;
     }
 }

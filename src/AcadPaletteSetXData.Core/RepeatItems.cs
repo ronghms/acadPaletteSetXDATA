@@ -137,7 +137,7 @@ public static class RepeatItems
             if (references.Length != 0) lines.Add(formula.Id + " (" + string.Join(", ", references) + ")");
         }
         return lines.Count == 0 ? null
-            : "Номера записей «" + CollectionCaption(repeat) + "» изменились; формулы ссылаются на записи по номеру и теперь используют другие записи: " +
+            : "记录编号“" + CollectionCaption(repeat) + "”已更改；公式按编号引用记录，现在指向其他记录：" +
               string.Join("; ", lines) + ".";
     }
 

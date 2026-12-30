@@ -48,11 +48,11 @@ public static class MigrationCommands
             var schema = values.Schema;
             if (schema.Schema is null)
             {
-                editor.WriteMessage("\nВ чертеже нет схемы параметров (словарь {0}); выполните VELEC_SCHEMA_IMPORT.\n", DrawingNames.NodRoot);
+                editor.WriteMessage("\n图纸中没有参数架构（字典 {0}）；请执行 VELEC_SCHEMA_IMPORT。\n", DrawingNames.NodRoot);
                 return;
             }
             var scan = ScanDrawing(document);
-            var choice = Keyword(editor, "\nИсходные данные", "Keep", ("Keep", "Сохранить"), ("Remove", "Удалить"));
+            var choice = Keyword(editor, "\n原始数据", "Keep", ("Keep", "保存"), ("Remove", "删除"));
             if (choice is null) return;
             var migration = new SchemaMigration(schema, choice == "Remove");
             var results = scan.Writable.Select(item => migration.Migrate(item.Snapshot)).ToArray();
@@ -60,12 +60,12 @@ public static class MigrationCommands
             AddLocked(lines, scan, scan.Locked.Where(item => SchemaMigration.FindSources(item.Snapshot).Count != 0 || HasRenames(migration, item.Snapshot, schema)));
             Show(editor, lines);
             var changed = results.Where(result => result.Changed).Select(result => result.Handle).ToArray();
-            if (changed.Length == 0) { editor.WriteMessage("\nПереносить нечего; чертёж не изменён.\n"); return; }
-            if (Keyword(editor, "\nВыполнить перенос?", "No", ("Yes", "Да"), ("No", "Нет")) != "Yes") return;
-            var written = Write(document, values, scan, changed, ("VELEC_MIGRATE", "Миграция XDATA"), before => migration.Migrate(before).After);
-            editor.WriteMessage("\nПеренесено объектов: {0}. Отмена — одной командой U.\n", written);
+            if (changed.Length == 0) { editor.WriteMessage("\n没有需要迁移的内容；图纸未修改。\n"); return; }
+            if (Keyword(editor, "\n是否执行迁移？", "No", ("Yes", "是"), ("No", "否")) != "Yes") return;
+            var written = Write(document, values, scan, changed, ("VELEC_MIGRATE", "XDATA 迁移"), before => migration.Migrate(before).After);
+            editor.WriteMessage("\n已迁移 {0} 个对象。输入 U 可一次撤销。\n", written);
         }
-        catch (System.Exception error) { editor.WriteMessage("\nПеренос не выполнен: {0}\n", error.Message); }
+        catch (System.Exception error) { editor.WriteMessage("\n迁移失败：{0}\n", error.Message); }
     }
 
     /// <summary>
@@ -83,9 +83,9 @@ public static class MigrationCommands
             var values = AutoCadSchemaCaches.ValuesFor(document);
             var schema = values.Schema;
             if (schema.Schema is null)
-                editor.WriteMessage("\nВ чертеже нет схемы параметров (словарь {0}): проверяются дубли {1}, лимиты и прежние форматы.",
+                editor.WriteMessage("\n图纸中没有参数架构（字典 {0}）：将检查重复项 {1}、限制及旧格式。",
                     DrawingNames.NodRoot, XDataV2.DeviceIdKey);
-            foreach (var issue in schema.Read.Issues) editor.WriteMessage("\nСхема: {0}", issue);
+            foreach (var issue in schema.Read.Issues) editor.WriteMessage("\n架构：{0}", issue);
             var scan = ScanDrawing(document);
             var check = new DrawingCheck(schema);
             var report = check.Run(scan.All.Select(item => item.Snapshot).ToArray());
@@ -94,16 +94,16 @@ public static class MigrationCommands
             AddLocked(lines, scan, scan.Locked.Where(item => fixable.Contains(item.Snapshot.Handle, StringComparer.OrdinalIgnoreCase)));
             Show(editor, lines);
             if (fixable.Count == 0) return;
-            var choice = Keyword(editor, "\nИсправить", "No", ("Duplicates", "Дубли"), ("Persist", "Persist"), ("All", "Все"), ("No", "Нет"));
+            var choice = Keyword(editor, "\n修正", "No", ("Duplicates", "重复项"), ("Persist", "Persist"), ("All", "全部"), ("No", "否"));
             var fix = choice switch { "Duplicates" => DrawingFix.Duplicates, "Persist" => DrawingFix.Persist, "All" => DrawingFix.All, _ => DrawingFix.None };
             var locked = new HashSet<string>(scan.Locked.Select(item => item.Snapshot.Handle), StringComparer.OrdinalIgnoreCase);
             var targets = report.Targets(fix).Where(handle => !locked.Contains(handle)).ToArray();
-            if (targets.Length == 0) { editor.WriteMessage("\nЧертёж не изменён.\n"); return; }
-            var written = Write(document, values, scan, targets, ("VELEC_CHECK", "Проверка XDATA"), before => check.Fix(before, report, fix));
+            if (targets.Length == 0) { editor.WriteMessage("\n图纸未修改。\n"); return; }
+            var written = Write(document, values, scan, targets, ("VELEC_CHECK", "XDATA 检查"), before => check.Fix(before, report, fix));
             foreach (var error in check.FixErrors) editor.WriteMessage("\n  × {0}", error);
-            editor.WriteMessage("\nИсправлено объектов: {0}. Отмена — одной командой U.\n", written);
+            editor.WriteMessage("\n已修正 {0} 个对象。输入 U 可一次撤销。\n", written);
         }
-        catch (System.Exception error) { editor.WriteMessage("\nПроверка не выполнена: {0}\n", error.Message); }
+        catch (System.Exception error) { editor.WriteMessage("\n检查失败：{0}\n", error.Message); }
     }
 
     private static bool HasRenames(SchemaMigration migration, EntityDataSnapshot snapshot, SchemaSnapshot schema) =>
@@ -113,8 +113,8 @@ public static class MigrationCommands
     {
         var handles = skipped.Select(item => item.Snapshot.Handle).ToArray();
         if (handles.Length != 0)
-            lines.Add("Пропущены объекты на заблокированных слоях (" + handles.Length + "): " + string.Join(", ", handles.Take(20)) + (handles.Length > 20 ? ", …" : "") + ".");
-        lines.Insert(0, scan.Selected ? "Объекты: выбранные (" + scan.All.Count + ")." : "Объекты: весь чертёж (" + scan.All.Count + ").");
+            lines.Add("已跳过锁定图层上的对象（" + handles.Length + "): " + string.Join(", ", handles.Take(20)) + (handles.Length > 20 ? ", …" : "") + ".");
+        lines.Insert(0, scan.Selected ? "对象：已选中的（" + scan.All.Count + ")." : "对象：整个图纸（" + scan.All.Count + ").");
     }
 
     private static void Show(Editor editor, IReadOnlyList<string> lines)

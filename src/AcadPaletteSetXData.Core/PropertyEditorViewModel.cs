@@ -25,7 +25,7 @@ public sealed class PropertyEditorViewModel : ObservableObject
             {
                 // A unique initial brand gives the newly added row a stable group identity.
                 var index = 1;
-                do { material.Name = "Новый материал " + index++; } while (Materials.Any(row => row.MaterialKey == material.Name));
+                do { material.Name = "新材料 " + index++; } while (Materials.Any(row => row.MaterialKey == material.Name));
                 EditRequested?.Invoke(this, SelectionEdit.Add(material));
                 var added = Materials.FirstOrDefault(row => row.MaterialKey == material.Name);
                 if (added != null) added.IsEditing = true;

@@ -11,7 +11,7 @@ public sealed class PaletteViewModelTests
     public void ExposesTheFourSpecifiedTabsAndSelectsPropertiesInitially()
     {
         var model = new PaletteViewModel();
-        Assert.Equal(new[] { "Свойства", "XDATA", "Команды", "Навигатор" }, model.Tabs.Select(tab => tab.Header));
+        Assert.Equal(new[] { "特性", "XDATA", "命令", "导航器" }, model.Tabs.Select(tab => tab.Header));
         Assert.Equal(0, model.SelectedTabIndex);
     }
 

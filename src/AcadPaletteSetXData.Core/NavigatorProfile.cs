@@ -64,13 +64,13 @@ public sealed class NavigatorProfile
     public JsonObject TreeExtra { get; private set; } = new JsonObject();
 
     /// <summary>The profile used when there are no profile files: the control expression and the columns of the issue.</summary>
-    public static NavigatorProfile CreateDefault() => new NavigatorProfile(DefaultId, "Электрооборудование", ControlExpression, new[]
+    public static NavigatorProfile CreateDefault() => new NavigatorProfile(DefaultId, "电气设备", ControlExpression, new[]
     {
-        new NavigatorColumn("name", "Наименование", "@@[NMO_Name]", 160),
-        new NavigatorColumn("base", "Базовое имя", "NMO_BaseName", 110),
-        new NavigatorColumn("suffix", "Суффикс", "NMO_Suffix", 80),
-        new NavigatorColumn("link", "Связь", "DB_link", 120, false),
-        new NavigatorColumn("mounting", "Монтажные части", "DESC_MountingParts", 140, false)
+        new NavigatorColumn("name", "名称", "@@[NMO_Name]", 160),
+        new NavigatorColumn("base", "基本名称", "NMO_BaseName", 110),
+        new NavigatorColumn("suffix", "后缀", "NMO_Suffix", 80),
+        new NavigatorColumn("link", "关联", "DB_link", 120, false),
+        new NavigatorColumn("mounting", "安装部件", "DESC_MountingParts", 140, false)
     });
 
     public NavigatorProfile Clone()
@@ -94,28 +94,28 @@ public sealed class NavigatorProfile
     {
         var errors = new List<string>();
         var warnings = new List<string>();
-        if (Version != CurrentVersion) errors.Add("версия профиля " + Version.ToString(CultureInfo.InvariantCulture) + " не поддерживается (ожидается 1)");
-        if (!IsValidId(Id)) errors.Add("id «" + Id + "»: допустимы латинские буквы, цифры, _ и -");
-        if (string.IsNullOrWhiteSpace(Name)) errors.Add("имя профиля не задано");
+        if (Version != CurrentVersion) errors.Add("配置版本 " + Version.ToString(CultureInfo.InvariantCulture) + " 不支持（应为 1）");
+        if (!IsValidId(Id)) errors.Add("id “" + Id + "”：允许拉丁字母、数字、_ 和 -");
+        if (string.IsNullOrWhiteSpace(Name)) errors.Add("名称 配置 未设置");
         var tree = ParseTree();
-        errors.AddRange(tree.Errors.Select(error => "дерево: " + error));
+        errors.AddRange(tree.Errors.Select(error => "树: " + error));
         var references = new List<string>(tree.References);
         var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var i = 0; i < Columns.Count; i++)
         {
             var column = Columns[i];
-            var name = "колонка " + (i + 1).ToString(CultureInfo.InvariantCulture) + (string.IsNullOrEmpty(column.Id) ? "" : " «" + column.Id + "»");
-            if (string.IsNullOrWhiteSpace(column.Id)) errors.Add(name + ": id не задан");
-            else if (!ids.Add(column.Id)) errors.Add(name + ": id повторяется");
-            if (string.IsNullOrWhiteSpace(column.Caption)) errors.Add(name + ": заголовок не задан");
+            var name = "列 " + (i + 1).ToString(CultureInfo.InvariantCulture) + (string.IsNullOrEmpty(column.Id) ? "" : " “" + column.Id + "”");
+            if (string.IsNullOrWhiteSpace(column.Id)) errors.Add(name + ": 未指定 id");
+            else if (!ids.Add(column.Id)) errors.Add(name + ": id 重复");
+            if (string.IsNullOrWhiteSpace(column.Caption)) errors.Add(name + ": 标题 未设置");
             if (double.IsNaN(column.Width) || column.Width < NavigatorColumn.MinWidth || column.Width > NavigatorColumn.MaxWidth)
-                errors.Add(name + ": ширина должна быть от " + NavigatorColumn.MinWidth.ToString(CultureInfo.InvariantCulture) + " до " +
+                errors.Add(name + "：宽度必须不小于 " + NavigatorColumn.MinWidth.ToString(CultureInfo.InvariantCulture) + " 至 " +
                     NavigatorColumn.MaxWidth.ToString(CultureInfo.InvariantCulture));
             var source = NavigatorValueSource.Parse(column.Value);
             if (source.Error != null) errors.Add(name + ": " + source.Error);
             else references.AddRange(source.References);
         }
-        foreach (var id in Unknown(references, schema)) warnings.Add("параметр " + id + " не найден в схеме чертежа");
+        foreach (var id in Unknown(references, schema)) warnings.Add("参数 " + id + " 在图纸架构中未找到");
         return new NavigatorValidation(errors, warnings);
     }
 
@@ -159,28 +159,28 @@ public sealed class NavigatorProfile
     {
         JsonValue value;
         try { value = JsonValue.Parse(text ?? ""); }
-        catch (JsonException failure) { throw new FormatException("некорректный JSON: " + failure.Message, failure); }
-        if (value is not JsonObject json) throw new FormatException("профиль должен быть объектом JSON");
+        catch (JsonException failure) { throw new FormatException("JSON 格式错误：" + failure.Message, failure); }
+        if (value is not JsonObject json) throw new FormatException("配置必须是 JSON 对象");
         var version = json["version"] is JsonNumber number && number.TryGetInt32(out var parsed) ? parsed
-            : throw new FormatException("нет числа «version»");
-        var tree = json["tree"] as JsonObject ?? throw new FormatException("нет объекта «tree»");
+            : throw new FormatException("缺少数字 “version”");
+        var tree = json["tree"] as JsonObject ?? throw new FormatException("没有 对象 “tree”");
         var profile = new NavigatorProfile(String(json, "id", true)!, String(json, "name", true)!, String(tree, "expression", true)!) { Version = version };
         if (json["columns"] is JsonArray columns)
         {
             foreach (var item in columns)
             {
-                if (item is not JsonObject column) throw new FormatException("элемент «columns» должен быть объектом");
+                if (item is not JsonObject column) throw new FormatException("“columns”元素必须是对象");
                 var width = column["width"] switch
                 {
                     null => NavigatorColumn.DefaultWidth,
                     JsonNumber size => size.ToDouble(),
-                    _ => throw new FormatException("«width» должен быть числом")
+                    _ => throw new FormatException("“width”必须为数字")
                 };
                 var visible = column["visible"] switch
                 {
                     null => true,
                     JsonBoolean flag => flag.Value,
-                    _ => throw new FormatException("«visible» должен быть true или false")
+                    _ => throw new FormatException("“visible”必须为 true 或 false")
                 };
                 var parsedColumn = new NavigatorColumn(String(column, "id", true)!, String(column, "caption", false) ?? String(column, "id", true)!,
                     String(column, "value", true)!, width, visible);
@@ -188,7 +188,7 @@ public sealed class NavigatorProfile
                 profile.Columns.Add(parsedColumn);
             }
         }
-        else if (json["columns"] != null) throw new FormatException("«columns» должен быть массивом");
+        else if (json["columns"] != null) throw new FormatException("“columns”必须为数组");
         foreach (var extra in json.Where(pair => !Known(pair.Key, "version", "id", "name", "tree", "columns"))) profile.Extra.Add(extra.Key, extra.Value);
         foreach (var extra in tree.Where(pair => !Known(pair.Key, "expression"))) profile.TreeExtra.Add(extra.Key, extra.Value);
         return profile;
@@ -201,7 +201,7 @@ public sealed class NavigatorProfile
         var value = json[name];
         if (value is JsonString text) return text.Value;
         if (value is null && !required) return null;
-        throw new FormatException(value is null ? "нет строки «" + name + "»" : "«" + name + "» должен быть строкой");
+        throw new FormatException(value is null ? "没有行“" + name + "”" : "“" + name + "”必须为字符串");
     }
 
     public override string ToString() => Name;
@@ -257,8 +257,8 @@ public sealed class NavigatorSettings
     {
         JsonValue value;
         try { value = JsonValue.Parse(text ?? ""); }
-        catch (JsonException failure) { throw new FormatException("некорректный JSON: " + failure.Message, failure); }
-        if (value is not JsonObject json) throw new FormatException("настройки навигатора должны быть объектом JSON");
+        catch (JsonException failure) { throw new FormatException("JSON 格式错误：" + failure.Message, failure); }
+        if (value is not JsonObject json) throw new FormatException("导航器设置必须是 JSON 对象");
         var settings = new NavigatorSettings();
         if (json["activeProfile"] is JsonString active) settings.ActiveProfile = active.Value;
         if (json["emptyText"] is JsonString empty && empty.Value.Trim().Length != 0) settings.EmptyText = empty.Value;
@@ -343,7 +343,7 @@ public sealed class NavigatorProfileStore
     /// <summary>Reads one profile; the file name must match the id. A missing file gives null and no error.</summary>
     public NavigatorProfileFile? LoadProfile(string id)
     {
-        if (!NavigatorProfile.IsValidId(id)) return new NavigatorProfileFile(id, null, "некорректный id профиля «" + id + "»");
+        if (!NavigatorProfile.IsValidId(id)) return new NavigatorProfileFile(id, null, "配置 id 无效：“" + id + "”");
         var path = ProfilePath(id);
         return File.Exists(path) ? ReadProfileFile(path, matchFileName: true) : null;
     }
@@ -357,7 +357,7 @@ public sealed class NavigatorProfileStore
             {
                 var name = System.IO.Path.GetFileNameWithoutExtension(path);
                 if (!string.Equals(profile.Id, name, StringComparison.OrdinalIgnoreCase))
-                    return new NavigatorProfileFile(path, null, "id «" + profile.Id + "» не совпадает с именем файла «" + name + "»");
+                    return new NavigatorProfileFile(path, null, "id “" + profile.Id + "” 与文件名 “" + name + "” 不一致");
             }
             var validation = profile.Validate();
             return validation.IsValid ? new NavigatorProfileFile(path, profile, null) : new NavigatorProfileFile(path, null, string.Join("; ", validation.Errors));
@@ -382,7 +382,7 @@ public sealed class NavigatorProfileStore
     public bool DeleteProfile(string id, out string? error)
     {
         error = null;
-        if (!NavigatorProfile.IsValidId(id)) { error = "некорректный id профиля «" + id + "»"; return false; }
+        if (!NavigatorProfile.IsValidId(id)) { error = "配置 id 无效：“" + id + "”"; return false; }
         try
         {
             var path = ProfilePath(id);

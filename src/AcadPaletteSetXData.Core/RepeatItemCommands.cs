@@ -83,21 +83,21 @@ public static class RepeatItemCommands
         var result = new List<KeyValuePair<string, object>>();
         if (list is null || list.Count == 0 || list.Count == 1 && list[0].TypeCode == LispNil) return result;
         if (list[0].TypeCode != LispListBegin || list[list.Count - 1].TypeCode != LispListEnd)
-            throw new ArgumentException("Значения полей — список пар: '((\"поле\" . значение) …).");
+            throw new ArgumentException("字段值为键值对列表：'((\"字段\" . 值) …)。");
         var i = 1;
         while (i < list.Count - 1)
         {
             if (list[i].TypeCode != LispListBegin || i + 3 >= list.Count || list[i + 1].TypeCode != LispText)
-                throw new ArgumentException("Значения полей — список пар: '((\"поле\" . значение) …).");
+                throw new ArgumentException("字段值为键值对列表：'((\"字段\" . 值) …)。");
             var suffix = (string)list[i + 1].Value;
             var value = list[i + 2];
             var end = list[i + 3].TypeCode;
             if (end != LispDottedPair && end != LispListEnd)
-                throw new ArgumentException("Поле «" + suffix + "»: ожидается одно значение.");
+                throw new ArgumentException("字段“" + suffix + "”：应为单个值。");
             var field = repeat.Fields.FirstOrDefault(item => string.Equals(item.Suffix, suffix, StringComparison.OrdinalIgnoreCase))
-                ?? throw new ArgumentException("У записи " + repeat.Id + " нет поля «" + suffix + "» (поля: " +
+                ?? throw new ArgumentException("记录的 " + repeat.Id + " 没有字段 “" + suffix + "” (字段: " +
                     string.Join(", ", repeat.Fields.Select(item => item.Suffix)) + ").");
-            result.Add(new KeyValuePair<string, object>(field.Suffix, Atom(value) ?? throw new ArgumentException("Поле «" + suffix + "»: значение не задано.")));
+            result.Add(new KeyValuePair<string, object>(field.Suffix, Atom(value) ?? throw new ArgumentException("字段“" + suffix + "”: 值 未设置.")));
             i += 4;
         }
         return result;
@@ -133,7 +133,7 @@ public static class RepeatItemCommands
                 case int value when value > 0: return value;
                 case double value when value >= 1 && value <= int.MaxValue && Math.Floor(value) == value: return (int)value;
             }
-        throw new ArgumentException("Номер записи — целое число от 1.");
+        throw new ArgumentException("记录编号为不小于 1 的整数。");
     }
 
     /// <summary>The value of an atom: text, number; T → true; nil → null.</summary>
@@ -145,7 +145,7 @@ public static class RepeatItemCommands
         LispInt32 => System.Convert.ToInt32(value.Value, CultureInfo.InvariantCulture),
         LispT => true,
         LispNil => null,
-        _ => throw new ArgumentException("Неподдерживаемое значение LISP: " + value.Value + "."),
+        _ => throw new ArgumentException("不支持的 LISP 值：" + value.Value + "."),
     };
 
     /// <summary>
@@ -188,7 +188,7 @@ public static class RepeatItemCommands
     {
         var tens = count % 100;
         var ones = count % 10;
-        var word = tens >= 11 && tens <= 14 ? "объектов" : ones == 1 ? "объект" : ones >= 2 && ones <= 4 ? "объекта" : "объектов";
+        var word = tens >= 11 && tens <= 14 ? "个对象" : ones == 1 ? "对象" : ones >= 2 && ones <= 4 ? "对象" : "个对象";
         return count.ToString(CultureInfo.InvariantCulture) + " " + word;
     }
 
@@ -200,6 +200,6 @@ public static class RepeatItemCommands
         var value = parameter is null ? null
             : RepeatItems.DefaultValue(parameter, id => id != null && schema.Enums.TryGetValue(id, out var item) ? item : null);
         var text = value is null ? "" : XDataV2.FormatValue(value);
-        return caption + " <" + (text.Length == 0 ? "пусто" : text) + ">";
+        return caption + " <" + (text.Length == 0 ? "空" : text) + ">";
     }
 }

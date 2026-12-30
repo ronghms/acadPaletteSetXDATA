@@ -62,7 +62,7 @@ public sealed class RepeatItemCommandsTests
         {
             L(LispListBegin), L(LispListBegin), L(LispText, "length"), L(LispDouble, 5.0), L(LispDottedPair), L(LispListEnd),
         }));
-        Assert.Contains("нет поля «length» (поля: target, cable)", unknown.Message);
+        Assert.Contains("没有字段 “length” (字段: target, cable)", unknown.Message);
         Assert.Throws<ArgumentException>(() => Cells(repeat, new[] { L(LispText, "target") }));
 
         Assert.Equal(2, Number(new[] { L(LispInt16, (short)2) }));
@@ -120,14 +120,14 @@ public sealed class RepeatItemCommandsTests
     {
         var schema = RepeatCache().Schema;
         var conn = schema.Parameters.FindRepeat("conn")!;
-        Assert.Equal("Удалено: Соединение №2 (2 объекта)", Summary("Удалено", conn, new[] { 2, 2 }));
-        Assert.Equal("Удалено: Соединение №3 (1 объект), Соединение №2 (1 объект)", Summary("Удалено", conn, new[] { 2, 0, 3 }));
-        Assert.Equal("Добавлено: Соединение №1 (5 объектов)", Summary("Добавлено", conn, Enumerable.Repeat(1, 5)));
-        Assert.Equal("21 объект", ObjectsText(21));
-        Assert.Equal("12 объектов", ObjectsText(12));
+        Assert.Equal("已删除: Соединение №2 (2 对象)", Summary("已删除", conn, new[] { 2, 2 }));
+        Assert.Equal("已删除: Соединение №3 (1 对象), Соединение №2 (1 对象)", Summary("已删除", conn, new[] { 2, 0, 3 }));
+        Assert.Equal("已添加: Соединение №1 (5 个对象)", Summary("已添加", conn, Enumerable.Repeat(1, 5)));
+        Assert.Equal("21 对象", ObjectsText(21));
+        Assert.Equal("12 个对象", ObjectsText(12));
 
         var spec = schema.Parameters.FindRepeat("spec")!;
-        Assert.Equal(new[] { "Позиция (pos) <пусто>", "Наименование (Name) <пусто>", "Кол. (col) <1>" },
+        Assert.Equal(new[] { "Позиция (pos) <空>", "Наименование (Name) <空>", "Кол. (col) <1>" },
             spec.Fields!.Select(field => FieldPrompt(schema, spec, field)));
     }
 

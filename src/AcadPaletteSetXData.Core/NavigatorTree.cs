@@ -183,7 +183,7 @@ public sealed class NavigatorTree
 /// </summary>
 public static class NavigatorTreeBuilder
 {
-    public const string DefaultEmptyText = "Не задано";
+    public const string DefaultEmptyText = "未设置";
 
     public static NavigatorTree Build(IEnumerable<NavigatorObject> objects, NavigatorTreeExpression expression, string? emptyText = null)
     {

@@ -73,7 +73,7 @@ public sealed class JsonNumber : JsonValue
     /// <summary>Keeps the exact token (<c>2.50</c>, <c>1e3</c>); text must be a valid JSON number.</summary>
     public JsonNumber(string text)
     {
-        if (!JsonReader.IsNumber(text)) throw new FormatException("Недопустимое число JSON: " + text);
+        if (!JsonReader.IsNumber(text)) throw new FormatException("无效的 JSON 数字：" + text);
         Text = text;
     }
     public JsonNumber(double value) : this(Format(value)) { }
@@ -97,7 +97,7 @@ public sealed class JsonNumber : JsonValue
 
     private static string Format(double value)
     {
-        if (double.IsNaN(value) || double.IsInfinity(value)) throw new ArgumentOutOfRangeException(nameof(value), "JSON не поддерживает NaN и бесконечность.");
+        if (double.IsNaN(value) || double.IsInfinity(value)) throw new ArgumentOutOfRangeException(nameof(value), "JSON 不支持 NaN 和无穷大。");
         return value.ToString("R", CultureInfo.InvariantCulture);
     }
 }
@@ -136,7 +136,7 @@ public sealed class JsonObject : JsonValue, IReadOnlyCollection<KeyValuePair<str
     public void Add(string name, JsonValue value)
     {
         if (name is null) throw new ArgumentNullException(nameof(name));
-        if (ContainsKey(name)) throw new ArgumentException("Повторяющееся поле JSON: " + name, nameof(name));
+        if (ContainsKey(name)) throw new ArgumentException("重复的 JSON 字段：" + name, nameof(name));
         properties.Add(new KeyValuePair<string, JsonValue>(name, value ?? throw new ArgumentNullException(nameof(value))));
     }
 
@@ -157,7 +157,7 @@ public sealed class JsonObject : JsonValue, IReadOnlyCollection<KeyValuePair<str
 public sealed class JsonException : FormatException
 {
     public JsonException(string message, int line, int column)
-        : base(message + " (строка " + line.ToString(CultureInfo.InvariantCulture) + ", столбец " + column.ToString(CultureInfo.InvariantCulture) + ")")
+        : base(message + " (行 " + line.ToString(CultureInfo.InvariantCulture) + ", 列 " + column.ToString(CultureInfo.InvariantCulture) + ")")
     { Line = line; Column = column; }
     public int Line { get; }
     public int Column { get; }
@@ -176,7 +176,7 @@ internal sealed class JsonReader
     {
         if (text is null) throw new ArgumentNullException(nameof(text));
         this.text = text.Length != 0 && text[0] == '﻿' ? text.Substring(1) : text;
-        if (this.text.Length > MaxCharacters) throw Error("Превышен размер JSON", 0);
+        if (this.text.Length > MaxCharacters) throw Error("超出 JSON 大小限制", 0);
     }
 
     public JsonValue ReadDocument()
@@ -184,7 +184,7 @@ internal sealed class JsonReader
         SkipWhitespace();
         var value = ReadValue();
         SkipWhitespace();
-        if (position != text.Length) throw Error("Лишние символы после JSON", position);
+        if (position != text.Length) throw Error("JSON 之后存在多余字符", position);
         return value;
     }
 
@@ -198,7 +198,7 @@ internal sealed class JsonReader
 
     private JsonValue ReadValue()
     {
-        if (position >= text.Length) throw Error("Неожиданный конец JSON", position);
+        if (position >= text.Length) throw Error("JSON 意外结束", position);
         switch (text[position])
         {
             case '{': return ReadObject();
@@ -224,10 +224,10 @@ internal sealed class JsonReader
         while (true)
         {
             SkipWhitespace();
-            if (Peek() != '"') throw Error("Ожидается имя поля", position);
+            if (Peek() != '"') throw Error("应为字段名", position);
             var nameStart = position;
             var name = ReadString();
-            if (result.ContainsKey(name)) throw Error("Повторяющееся поле \"" + name + "\"", nameStart);
+            if (result.ContainsKey(name)) throw Error("重复的字段 \"" + name + "\"", nameStart);
             SkipWhitespace();
             Expect(':');
             SkipWhitespace();
@@ -265,12 +265,12 @@ internal sealed class JsonReader
         var builder = new StringBuilder();
         while (true)
         {
-            if (position >= text.Length) throw Error("Незакрытая строка", position);
+            if (position >= text.Length) throw Error("字符串未闭合", position);
             var c = text[position++];
             if (c == '"') return builder.ToString();
-            if (c < ' ') throw Error("Управляющий символ в строке", position - 1);
+            if (c < ' ') throw Error("字符串中含有控制字符", position - 1);
             if (c != '\\') { builder.Append(c); continue; }
-            if (position >= text.Length) throw Error("Незакрытая строка", position);
+            if (position >= text.Length) throw Error("字符串未闭合", position);
             var escape = text[position++];
             switch (escape)
             {
@@ -284,11 +284,11 @@ internal sealed class JsonReader
                 case 't': builder.Append('\t'); break;
                 case 'u':
                     if (position + 4 > text.Length || !int.TryParse(text.Substring(position, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var code))
-                        throw Error("Недопустимая последовательность \\u", position - 2);
+                        throw Error("无效的 \\u 序列", position - 2);
                     builder.Append((char)code);
                     position += 4;
                     break;
-                default: throw Error("Недопустимая escape-последовательность", position - 2);
+                default: throw Error("无效的转义序列", position - 2);
             }
         }
     }
@@ -300,11 +300,11 @@ internal sealed class JsonReader
         if (index < text.Length && text[index] == '-') index++;
         if (index < text.Length && text[index] == '0') index++;
         else if (index < text.Length && text[index] >= '1' && text[index] <= '9') index = Digits(index);
-        else throw Error("Ожидается значение JSON", start);
+        else throw Error("应为 JSON 值", start);
         if (index < text.Length && text[index] == '.')
         {
             var fraction = Digits(index + 1);
-            if (fraction == index + 1) throw Error("Недопустимое число", start);
+            if (fraction == index + 1) throw Error("无效的数字", start);
             index = fraction;
         }
         if (index < text.Length && (text[index] == 'e' || text[index] == 'E'))
@@ -312,7 +312,7 @@ internal sealed class JsonReader
             index++;
             if (index < text.Length && (text[index] == '+' || text[index] == '-')) index++;
             var exponent = Digits(index);
-            if (exponent == index) throw Error("Недопустимое число", start);
+            if (exponent == index) throw Error("无效的数字", start);
             index = exponent;
         }
         return index;
@@ -326,20 +326,20 @@ internal sealed class JsonReader
 
     private void ReadLiteral(string literal)
     {
-        if (string.CompareOrdinal(text, position, literal, 0, literal.Length) != 0) throw Error("Ожидается значение JSON", position);
+        if (string.CompareOrdinal(text, position, literal, 0, literal.Length) != 0) throw Error("应为 JSON 值", position);
         position += literal.Length;
     }
 
     private void Enter()
     {
-        if (++depth > MaxDepth) throw Error("Превышена глубина JSON", position);
+        if (++depth > MaxDepth) throw Error("超出 JSON 嵌套深度", position);
     }
 
     private char Peek() => position < text.Length ? text[position] : '\0';
 
     private void Expect(char expected)
     {
-        if (Peek() != expected) throw Error(position >= text.Length ? "Неожиданный конец JSON" : "Ожидается '" + expected + "'", position);
+        if (Peek() != expected) throw Error(position >= text.Length ? "JSON 意外结束" : "应为 '" + expected + "'", position);
         position++;
     }
 
@@ -407,7 +407,7 @@ internal static class JsonWriter
                 NewLine(builder, indent);
                 builder.Append('}');
                 break;
-            default: throw new ArgumentException("Неизвестный тип значения JSON.", nameof(value));
+            default: throw new ArgumentException("JSON 值的类型未知。", nameof(value));
         }
     }
 

@@ -24,7 +24,7 @@ public sealed class FormulaExpression
     /// <summary>The deepest expression tree (operators, functions, parentheses) accepted; deeper ones are a formula error.</summary>
     public const int MaxDepth = 100;
     /// <summary>The text of a formula that cannot be computed on an object (the error itself is in <see cref="CalculatedValue.Error"/>).</summary>
-    public const string ErrorText = "#ОШИБКА";
+    public const string ErrorText = "#错误";
     /// <summary>The function the Excel operator <c>&amp;</c> is translated to.</summary>
     public const string ConcatFunction = "CONCAT";
 
@@ -86,14 +86,14 @@ public sealed class FormulaExpression
         var translated = "";
         try
         {
-            if (source.Trim().Length == 0) throw new FormulaException("пустая формула после =");
-            if (format.Length > MaxLength) throw new FormulaException("формула длиннее " + MaxLength.ToString(CultureInfo.InvariantCulture) + " символов");
+            if (source.Trim().Length == 0) throw new FormulaException("= 之后公式为空");
+            if (format.Length > MaxLength) throw new FormulaException("公式长度超过 " + MaxLength.ToString(CultureInfo.InvariantCulture) + " 个字符");
             translated = Translate(format, CalculatedFormat.IsFormula(format) ? 1 : 0, references, parameters);
             LogicalExpression? tree;
             // The position NCalc reports counts in the translated text, not in format, so it is not shown.
             try { tree = LogicalExpressionParser.Parse(translated, Configuration.Parsing, CultureInfo.InvariantCulture); }
             catch (NCalcParserException) { tree = null; }
-            if (tree is null) throw new FormulaException("ошибка синтаксиса выражения");
+            if (tree is null) throw new FormulaException("表达式语法错误");
             Check(tree, parameters);
             return new FormulaExpression(source, translated, references, parameters, tree, null);
         }
@@ -105,7 +105,7 @@ public sealed class FormulaExpression
         {
             // NCalc reports a syntax error with the position in the inner exception.
             var detail = error.InnerException?.Message ?? error.Message;
-            return new FormulaExpression(source, translated, references, parameters, null, "ошибка синтаксиса выражения: " + detail);
+            return new FormulaExpression(source, translated, references, parameters, null, "表达式语法错误：" + detail);
         }
     }
 
@@ -161,7 +161,7 @@ public sealed class FormulaExpression
         if (value is null) throw new ArgumentNullException(nameof(value));
         if (text is null) throw new ArgumentNullException(nameof(text));
         if (culture is null) throw new ArgumentNullException(nameof(culture));
-        if (tree is null) throw new FormulaException(Error ?? "формула не разобрана");
+        if (tree is null) throw new FormulaException(Error ?? "公式未解析");
         // A single reference keeps the text of the string mode: =@@[Power] gives 2,50 with Editor.Precision 2.
         if (tree is Identifier single && parameters.TryGetValue(single.Name, out var only)) return text(only);
         // The context and the visitor are what NCalc.Expression.Evaluate uses, without the class itself (see Configuration).
@@ -192,9 +192,9 @@ public sealed class FormulaExpression
         {
             case null: return "";
             case string text: return text;
-            case bool flag: return flag ? "Да" : "Нет";
+            case bool flag: return flag ? "是" : "否";
             case double number:
-                if (double.IsNaN(number) || double.IsInfinity(number)) throw new FormulaException("результат не является числом (деление на ноль?)");
+                if (double.IsNaN(number) || double.IsInfinity(number)) throw new FormulaException("结果不是数字（除以零？）");
                 return (number == 0 ? 0 : number).ToString("G15", culture);
             case float number: return Format((double)number, culture);
             case decimal number: return number.ToString(culture);
@@ -223,7 +223,7 @@ public sealed class FormulaExpression
             if (c == '"' || c == '\'')
             {
                 var end = StringEnd(format, index);
-                if (end < 0) throw new FormulaException("незакрытая строка в позиции " + Position(index));
+                if (end < 0) throw new FormulaException("字符串未闭合，位置 " + Position(index));
                 frame.Operand.Append(format, index, end + 1 - index);
                 index = end + 1;
                 continue;
@@ -231,7 +231,7 @@ public sealed class FormulaExpression
             if (c == '@')
             {
                 if (string.CompareOrdinal(format, index, "@@[", 0, 3) != 0)
-                    throw new FormulaException("недопустимый символ @ в позиции " + Position(index) + ": ссылка записывается как @@[Id], текст — в кавычках");
+                    throw new FormulaException("无效字符 @，位置 " + Position(index) + ": 引用写作 @@[id]，文本需加引号");
                 var fragment = CalculatedFormat.ReadReference(format, index, out var close, out var error);
                 if (fragment is null) throw new FormulaException(error!);
                 var body = fragment.IsAttribute ? "@attr" + parameters.Count.ToString(CultureInfo.InvariantCulture)
@@ -260,7 +260,7 @@ public sealed class FormulaExpression
             }
             if (c == '(')
             {
-                if (frames.Count >= MaxDepth) throw new FormulaException("формула слишком сложная: вложенность скобок больше " + MaxDepth.ToString(CultureInfo.InvariantCulture));
+                if (frames.Count >= MaxDepth) throw new FormulaException("公式过于复杂：括号嵌套层数超过 " + MaxDepth.ToString(CultureInfo.InvariantCulture));
                 frames.Push(frame);
                 frame = new Frame();
                 index++;
@@ -268,7 +268,7 @@ public sealed class FormulaExpression
             }
             if (c == ')')
             {
-                if (frames.Count == 0) throw new FormulaException("лишняя закрывающая скобка в позиции " + Position(index));
+                if (frames.Count == 0) throw new FormulaException("多余右括号，位置 " + Position(index));
                 var inner = frame.Finish(index);
                 frame = frames.Pop();
                 frame.Operand.Append('(').Append(inner).Append(')');
@@ -303,7 +303,7 @@ public sealed class FormulaExpression
             frame.Operand.Append(c);
             index++;
         }
-        if (frames.Count != 0) throw new FormulaException("незакрытая скобка: не хватает " + frames.Count.ToString(CultureInfo.InvariantCulture) + " «)»");
+        if (frames.Count != 0) throw new FormulaException("括号未闭合：缺少 " + frames.Count.ToString(CultureInfo.InvariantCulture) + " “)”");
         return frame.Finish(format.Length);
     }
 
@@ -341,7 +341,7 @@ public sealed class FormulaExpression
         public void Concatenate(int index)
         {
             var operand = Operand.ToString().Trim();
-            if (operand.Length == 0) throw new FormulaException("нет значения слева от & в позиции " + Position(index));
+            if (operand.Length == 0) throw new FormulaException("& 左侧缺少值，位置 " + Position(index));
             operands.Add(operand);
             Operand.Clear();
         }
@@ -362,7 +362,7 @@ public sealed class FormulaExpression
         {
             if (operands.Count == 0) { output.Append(Operand); Operand.Clear(); return; }
             var last = Operand.ToString().Trim();
-            if (last.Length == 0) throw new FormulaException("нет значения справа от & перед позицией " + Position(index));
+            if (last.Length == 0) throw new FormulaException("& 右侧缺少值，位置 " + Position(index));
             operands.Add(last);
             output.Append(' ').Append(ConcatFunction).Append('(').Append(string.Join(", ", operands)).Append(") ");
             operands.Clear();
@@ -384,17 +384,17 @@ public sealed class FormulaExpression
         {
             var item = stack.Pop();
             var depth = item.Value;
-            if (depth > MaxDepth) throw new FormulaException("формула слишком сложная: вложенность больше " + MaxDepth.ToString(CultureInfo.InvariantCulture));
+            if (depth > MaxDepth) throw new FormulaException("公式过于复杂：嵌套层数超过 " + MaxDepth.ToString(CultureInfo.InvariantCulture));
             void Push(LogicalExpression? child) { if (child != null) stack.Push(new KeyValuePair<LogicalExpression, int>(child, depth + 1)); }
             switch (item.Key)
             {
                 case Identifier identifier:
                     if (!parameters.ContainsKey(identifier.Name))
-                        throw new FormulaException("неизвестное имя " + identifier.Name + ": ссылка на параметр записывается как @@[Id], текст — в кавычках");
+                        throw new FormulaException("未知名称 " + identifier.Name + ": 参数引用写作 @@[id]，文本需加引号");
                     break;
                 case Function function:
                     var name = function.Identifier.Name;
-                    if (!BuiltInFunctions.Contains(name) && !OwnFunctions.Contains(name)) throw new FormulaException("неизвестная функция " + name);
+                    if (!BuiltInFunctions.Contains(name) && !OwnFunctions.Contains(name)) throw new FormulaException("未知函数 " + name);
                     foreach (var argument in function.Parameters) Push(argument);
                     break;
                 case BinaryExpression binary: Push(binary.LeftExpression); Push(binary.RightExpression); break;
@@ -413,14 +413,14 @@ public sealed class FormulaExpression
         double Number(int index)
         {
             var value = data.Evaluate(index);
-            if (value is null) throw new FormulaException(name + ": аргумент " + (index + 1).ToString(CultureInfo.InvariantCulture) + " не задан");
-            if (value is bool) throw new FormulaException(name + ": аргумент " + (index + 1).ToString(CultureInfo.InvariantCulture) + " должен быть числом");
+            if (value is null) throw new FormulaException(name + ": 参数 " + (index + 1).ToString(CultureInfo.InvariantCulture) + " 未设置");
+            if (value is bool) throw new FormulaException(name + ": 参数 " + (index + 1).ToString(CultureInfo.InvariantCulture) + " 必须为数字");
             try { return Convert.ToDouble(value, culture); }
-            catch (FormatException) { throw new FormulaException(name + ": «" + value + "» не является числом"); }
+            catch (FormatException) { throw new FormulaException(name + ": “" + value + "” 不是数字"); }
         }
         void Arguments(int count)
         {
-            if (data.Count != count) throw new FormulaException(name + ": ожидается аргументов — " + count.ToString(CultureInfo.InvariantCulture));
+            if (data.Count != count) throw new FormulaException(name + ": 参数数量应为 — " + count.ToString(CultureInfo.InvariantCulture));
         }
 
         switch (name.ToUpperInvariant())
@@ -436,7 +436,7 @@ public sealed class FormulaExpression
             case "PI": Arguments(0); args.Result = Math.PI; break;
             case "TEXT":
                 Arguments(2);
-                var format = data.Evaluate(1) as string ?? throw new FormulaException("TEXT: формат должен быть строкой, например \"0.00\"");
+                var format = data.Evaluate(1) as string ?? throw new FormulaException("TEXT：格式必须为字符串，例如 \"0.00\"");
                 var value = data.Evaluate(0);
                 args.Result = value is IFormattable formattable && !(value is bool) ? formattable.ToString(format, culture) : Format(value, culture);
                 break;
@@ -446,7 +446,7 @@ public sealed class FormulaExpression
                 Arguments(1);
                 var angle = Number(0);
                 var cosine = Sin(angle + 90);
-                if (cosine == 0) throw new FormulaException("TAN(" + angle.ToString(culture) + "°) не определён");
+                if (cosine == 0) throw new FormulaException("TAN(" + angle.ToString(culture) + "°）未定义");
                 args.Result = Sin(angle) / cosine;
                 break;
             case "ASIN": Arguments(1); args.Result = Degrees(Math.Asin(Number(0))); break;
@@ -472,13 +472,13 @@ public sealed class FormulaExpression
 
     private static string Describe(Exception error) => error switch
     {
-        DivideByZeroException => "деление на ноль",
+        DivideByZeroException => "除以零",
         // With OverflowProtection a division by zero gives the overflow of the infinite result.
-        OverflowException => "переполнение или деление на ноль",
-        FormatException => "значение не является числом: " + error.Message,
-        InvalidCastException or InvalidOperationException => "несовместимые типы значений: " + error.Message,
-        ArgumentException => "неверные аргументы функции: " + error.Message,
-        _ => "ошибка вычисления: " + error.Message
+        OverflowException => "溢出或除以零",
+        FormatException => "值不是数字：" + error.Message,
+        InvalidCastException or InvalidOperationException => "不兼容的值类型：" + error.Message,
+        ArgumentException => "函数参数错误：" + error.Message,
+        _ => "计算错误：" + error.Message
     };
 }
 

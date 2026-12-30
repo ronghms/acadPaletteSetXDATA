@@ -31,7 +31,7 @@ public sealed class PaletteApplication : IExtensionApplication
 
     private static bool WriteLoadMessage()
     {
-        if (!AutoCadStartup.IsReady("сообщение о загрузке")) return false;
+        if (!AutoCadStartup.IsReady("加载消息")) return false;
         var document = AcApplication.DocumentManager.MdiActiveDocument;
         if (document == null) return false;
 #if NANOCAD
@@ -40,7 +40,7 @@ public sealed class PaletteApplication : IExtensionApplication
         const string plugin = "acadPaletteSetXDATA";
 #endif
         document.Editor.WriteMessage(
-            "\n" + plugin + " загружено. Команда XDATAPALETTE — показать/скрыть панель XDATA.\n");
+            "\n" + plugin + " 已加载。命令 XDATAPALETTE 用于显示/隐藏 XDATA 面板。\n");
         return true;
     }
 
@@ -67,7 +67,7 @@ public sealed class PaletteApplication : IExtensionApplication
         catch (System.Exception error)
         {
             AcApplication.DocumentManager.MdiActiveDocument?.Editor.WriteMessage(
-                "\nНе удалось открыть панель XDATA: {0}\n", error.Message);
+                "\n无法打开 XDATA 面板：{0}\n", error.Message);
         }
     }
 

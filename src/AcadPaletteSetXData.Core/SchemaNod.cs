@@ -83,7 +83,7 @@ public static class SchemaNod
     internal static readonly string[] StampFields = { ImportedAtField, SourceField, ModeField };
     private static readonly string[] Sections = { ParametersName, EnumsName, TemplatesName };
     private static readonly string[] ListFields = { "parameters", "enums", "templates" };
-    private static readonly string[] SectionKinds = { "Параметр", "Справочник", "Шаблон" };
+    private static readonly string[] SectionKinds = { "参数", "字典", "模板" };
 
     public static IReadOnlyList<string> SectionNames => Sections;
 
@@ -135,7 +135,7 @@ public static class SchemaNod
         var order = 0;
         foreach (var (id, json) in elements)
         {
-            if (!SchemaValidator.IsValidId(id)) throw new InvalidOperationException("Недопустимый Id объекта схемы: " + (id ?? "(нет)"));
+            if (!SchemaValidator.IsValidId(id)) throw new InvalidOperationException("架构对象的 Id 无效：" + (id ?? "(没有)"));
             var values = new List<DataValue>();
             AddField(values, OrderField, new JsonNumber(order++), system: true);
             foreach (var property in json) AddField(values, property.Key, property.Value, system: false);
@@ -201,7 +201,7 @@ public static class SchemaNod
     {
         var issues = new List<SchemaIssue>();
         foreach (var warning in readWarnings ?? Enumerable.Empty<string>())
-            issues.Add(Storage(SchemaIssue.SchemaObject, "", "чтение NOD: " + warning));
+            issues.Add(Storage(SchemaIssue.SchemaObject, "", "读取 NOD：" + warning));
 
         DataRecord? infoRecord = null;
         var elements = Sections.Select(_ => new List<(int Order, int Index, JsonObject Json)>()).ToArray();
@@ -213,7 +213,7 @@ public static class SchemaNod
             var path = SplitPath(record.Name);
             if (path is null)
             {
-                issues.Add(Storage(DrawingNames.NodRoot + "/" + record.Name, "", "неизвестная запись пропущена и сохраняется без изменений", SchemaIssueSeverity.Warning));
+                issues.Add(Storage(DrawingNames.NodRoot + "/" + record.Name, "", "未知记录已跳过并原样保留", SchemaIssueSeverity.Warning));
                 continue;
             }
             var section = Array.IndexOf(Sections, path.Value.Section);
@@ -231,7 +231,7 @@ public static class SchemaNod
                 json.Add(field.Name, field.Value);
             }
             if (!(json["id"] is JsonString id) || !string.Equals(id.Value, path.Value.Id, StringComparison.OrdinalIgnoreCase))
-                issues.Add(Storage(objectPath, "id", "Id в записи не совпадает с ключом словаря", SchemaIssueSeverity.Warning));
+                issues.Add(Storage(objectPath, "id", "记录中的 id 与字典键不匹配", SchemaIssueSeverity.Warning));
             elements[section].Add((order, index, json));
         }
 
@@ -240,7 +240,7 @@ public static class SchemaNod
 
         var root = new JsonObject();
         var info = new SchemaNodInfo();
-        if (infoRecord is null) issues.Add(Storage(SchemaIssue.SchemaObject, InfoName, "нет записи INFO"));
+        if (infoRecord is null) issues.Add(Storage(SchemaIssue.SchemaObject, InfoName, "没有 记录 INFO"));
         else
         {
             var values = new Dictionary<string, JsonValue>();
@@ -248,7 +248,7 @@ public static class SchemaNod
             {
                 if (field.System) values[field.Name] = field.Value;
                 else if (!ListFields.Contains(field.Name)) root.Add(field.Name, field.Value);
-                else issues.Add(Storage(SchemaIssue.SchemaObject, field.Name, "список в записи INFO пропущен"));
+                else issues.Add(Storage(SchemaIssue.SchemaObject, field.Name, "INFO 记录中的列表已跳过"));
             }
             string? Text(string name) => values.TryGetValue(name, out var value) && value is JsonString text ? text.Value : null;
             info = new SchemaNodInfo(Text(ImportedAtField), Text(SourceField), Text(ModeField)) { Hash = Text(HashField) };
@@ -256,10 +256,10 @@ public static class SchemaNod
             {
                 info.StorageVersion = version;
                 if (version > StorageVersion)
-                    issues.Add(Storage(SchemaIssue.SchemaObject, InfoName, "формат хранения новее поддерживаемого (" +
-                        StorageVersion.ToString(CultureInfo.InvariantCulture) + "); неизвестные поля сохраняются без изменений", SchemaIssueSeverity.Warning));
+                    issues.Add(Storage(SchemaIssue.SchemaObject, InfoName, "存储格式高于支持版本（" +
+                        StorageVersion.ToString(CultureInfo.InvariantCulture) + "）；未知字段原样保留", SchemaIssueSeverity.Warning));
             }
-            else issues.Add(Storage(SchemaIssue.SchemaObject, InfoName, "не задана версия формата хранения"));
+            else issues.Add(Storage(SchemaIssue.SchemaObject, InfoName, "未指定存储格式版本"));
         }
         for (var section = 0; section < Sections.Length; section++)
             root.Add(ListFields[section], new JsonArray(elements[section].OrderBy(e => e.Order).ThenBy(e => e.Index).Select(e => (JsonValue)e.Json)));
@@ -268,7 +268,7 @@ public static class SchemaNod
         issues.AddRange(read.Issues);
         var schema = read.Schema!;
         if (info.Hash != null && info.Hash != ComputeHash(schema))
-            issues.Add(Storage(SchemaIssue.SchemaObject, InfoName, "контрольная сумма не совпадает: схема изменена не командой импорта или повреждена", SchemaIssueSeverity.Warning));
+            issues.Add(Storage(SchemaIssue.SchemaObject, InfoName, "校验和不匹配：架构被导入命令之外的操作修改或已损坏", SchemaIssueSeverity.Warning));
         return new SchemaNodReadResult(schema, info, issues);
     }
 
@@ -289,18 +289,18 @@ public static class SchemaNod
             {
                 system = false;
                 name = ParseJson(Join(values, ref i, NameJsonCode)) is JsonString parsed ? parsed.Value : null;
-                if (name is null) { issues.Add(Storage(objectPath, "", "повреждено имя поля (код 303)")); SkipValue(values, ref i); continue; }
+                if (name is null) { issues.Add(Storage(objectPath, "", "字段名损坏（代码 303）")); SkipValue(values, ref i); continue; }
             }
             else
             {
-                issues.Add(Storage(objectPath, "", "ожидается имя поля, получен код " + code.ToString(CultureInfo.InvariantCulture)));
+                issues.Add(Storage(objectPath, "", "应为字段名，实际收到代码 " + code.ToString(CultureInfo.InvariantCulture)));
                 i++;
                 continue;
             }
 
             var value = ReadValue(values, ref i);
-            if (value is null) { issues.Add(Storage(objectPath, name, "нет значения или неподдерживаемый код")); continue; }
-            if (!names.Add((system ? "\u0002" : "") + name)) { issues.Add(Storage(objectPath, name, "поле повторяется; используется первое значение")); continue; }
+            if (value is null) { issues.Add(Storage(objectPath, name, "没有值或代码不受支持")); continue; }
+            if (!names.Add((system ? "\u0002" : "") + name)) { issues.Add(Storage(objectPath, name, "字段重复；使用第一个值")); continue; }
             fields.Add((system, name, value));
         }
         return fields;

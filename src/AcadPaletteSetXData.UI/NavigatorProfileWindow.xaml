@@ -82,37 +82,37 @@
         </Grid.RowDefinitions>
         <Grid Margin="0,0,0,10">
             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="160" /></Grid.ColumnDefinitions>
-            <Label Content="_Название:" Target="{Binding ElementName=NameBox}" />
+            <Label Content="_名称:" Target="{Binding ElementName=NameBox}" />
             <TextBox x:Name="NameBox" Grid.Column="1" Height="24" Padding="4,1" VerticalContentAlignment="Center"
                      Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Название профиля"
-                     ToolTip="Название в списке профилей навигатора" />
+                     ToolTip="导航器配置列表中的名称" />
             <Label Grid.Column="2" Content="_Id:" Margin="12,0,0,0" Target="{Binding ElementName=IdBox}" />
             <TextBox x:Name="IdBox" Grid.Column="3" Height="24" Padding="4,1" VerticalContentAlignment="Center"
                      Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEditId}" AutomationProperties.Name="Id профиля"
-                     ToolTip="Имя файла профиля в папке navigator\profiles; задаётся при создании" ToolTipService.ShowOnDisabled="True" />
+                     ToolTip="配置文件名，位于 navigator\profiles 文件夹；创建时指定" ToolTipService.ShowOnDisabled="True" />
         </Grid>
         <DockPanel Grid.Row="1" Margin="0,0,0,4">
-            <Button x:Name="ResetExpressionButton" DockPanel.Dock="Right" Content="Контрольное" Style="{StaticResource ToolButton}" Margin="4,0,0,0"
+            <Button x:Name="ResetExpressionButton" DockPanel.Dock="Right" Content="校验" Style="{StaticResource ToolButton}" Margin="4,0,0,0"
                     Command="{Binding ResetExpressionCommand}" AutomationProperties.Name="Контрольное выражение"
                     ToolTip="{Binding ControlExpression}" />
-            <Label Content="_Выражение дерева:" Target="{Binding ElementName=ExpressionBox}" />
+            <Label Content="_树表达式:" Target="{Binding ElementName=ExpressionBox}" />
         </DockPanel>
         <TextBox x:Name="ExpressionBox" Grid.Row="2" Height="24" Padding="4,1" VerticalContentAlignment="Center" FontFamily="Consolas"
                  Text="{Binding Expression, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Выражение дерева"
-                 ToolTip="Уровни через |; + уровень включён, - отключён; последний уровень — имя объекта. Пример: -DB_link|+NMO_BaseName|-@@[NMO_Name]" />
+                 ToolTip="层级以 | 分隔；+ 表示启用该层级，- 表示禁用；最后一层为对象名称。示例：-DB_link|+NMO_BaseName|-@@[NMO_Name]" />
         <TextBlock x:Name="ExpressionInfoText" Grid.Row="3" Margin="0,4,0,10" Text="{Binding ExpressionInfo}" TextWrapping="Wrap"
                    FontSize="12" Foreground="{DynamicResource PaletteMuted}" />
         <DockPanel Grid.Row="4" Margin="0,0,0,4">
-            <TextBlock Text="Колонки" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <TextBlock Text="列" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" />
             <Button x:Name="AddColumnButton" Content="+" Style="{StaticResource ToolButton}" Command="{Binding AddColumnCommand}"
-                    AutomationProperties.Name="Добавить колонку" ToolTip="Добавить колонку" />
+                    AutomationProperties.Name="Добавить колонку" ToolTip="添加列" />
             <Button x:Name="RemoveColumnButton" Content="−" Style="{StaticResource ToolButton}" Command="{Binding RemoveColumnCommand}"
-                    AutomationProperties.Name="Удалить колонку" ToolTip="Удалить выбранную колонку" />
+                    AutomationProperties.Name="Удалить колонку" ToolTip="删除选中的列" />
             <Button x:Name="MoveUpButton" Content="▲" Style="{StaticResource ToolButton}" Command="{Binding MoveUpCommand}"
-                    AutomationProperties.Name="Колонку выше" ToolTip="Переместить колонку левее" />
+                    AutomationProperties.Name="Колонку выше" ToolTip="将列向左移动" />
             <Button x:Name="MoveDownButton" Content="▼" Style="{StaticResource ToolButton}" Command="{Binding MoveDownCommand}"
-                    AutomationProperties.Name="Колонку ниже" ToolTip="Переместить колонку правее" />
-            <TextBlock Text="Значение: Id параметра или формат @@[Id]" FontSize="11" Foreground="{DynamicResource PaletteMuted}"
+                    AutomationProperties.Name="Колонку ниже" ToolTip="将列向右移动" />
+            <TextBlock Text="值：参数 Id 或格式 @@[Id]" FontSize="11" Foreground="{DynamicResource PaletteMuted}"
                        VerticalAlignment="Center" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" />
         </DockPanel>
         <ListView x:Name="ColumnList" Grid.Row="5" ItemsSource="{Binding Columns}" SelectedItem="{Binding SelectedColumn, Mode=TwoWay}" SelectionMode="Single"
@@ -125,7 +125,7 @@
                     <GridViewColumn Header="✓" Width="34">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
-                                <CheckBox IsChecked="{Binding Visible, Mode=TwoWay}" HorizontalAlignment="Center" AutomationProperties.Name="Колонка видима" ToolTip="Колонка видима" />
+                                <CheckBox IsChecked="{Binding Visible, Mode=TwoWay}" HorizontalAlignment="Center" AutomationProperties.Name="Колонка видима" ToolTip="列可见" />
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
@@ -134,12 +134,12 @@
                             <DataTemplate><TextBox Style="{StaticResource CellBox}" Text="{Binding Id, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Id колонки" /></DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
-                    <GridViewColumn Header="Заголовок" Width="130">
+                    <GridViewColumn Header="标题" Width="130">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate><TextBox Style="{StaticResource CellBox}" Text="{Binding Caption, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Заголовок колонки" /></DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
-                    <GridViewColumn Header="Значение" Width="190">
+                    <GridViewColumn Header="值" Width="190">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas" AutomationProperties.Name="Значение колонки">
@@ -150,7 +150,7 @@
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding SourceError}" Value="{x:Null}">
                                                     <Setter Property="BorderBrush" Value="{DynamicResource PaletteBorder}" />
-                                                    <Setter Property="ToolTip" Value="Id параметра или формат CalculatedString: @@[Id], =@@[A]*2" />
+                                                    <Setter Property="ToolTip" Value="参数 Id 或 CalculatedString 格式：@@[Id]、=@@[A]*2" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -159,7 +159,7 @@
                             </DataTemplate>
                         </GridViewColumn.CellTemplate>
                     </GridViewColumn>
-                    <GridViewColumn Header="Ширина" Width="70">
+                    <GridViewColumn Header="宽度" Width="70">
                         <GridViewColumn.CellTemplate>
                             <DataTemplate><TextBox Style="{StaticResource CellBox}" Text="{Binding Width, StringFormat=0, ValidatesOnExceptions=True}" HorizontalContentAlignment="Right" AutomationProperties.Name="Ширина колонки" /></DataTemplate>
                         </GridViewColumn.CellTemplate>
@@ -169,10 +169,10 @@
         </ListView>
         <TextBlock x:Name="ProblemsText" Grid.Row="6" Margin="0,8,0,0" Text="{Binding Problems}" TextWrapping="Wrap" Foreground="{DynamicResource PaletteError}" />
         <StackPanel Grid.Row="7" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button x:Name="OkButton" Content="ОК" Style="{StaticResource Wide}" IsDefault="True" IsEnabled="{Binding IsValid}" Click="OnOk"
-                    AutomationProperties.Name="ОК" ToolTip="Применить и сохранить профиль" ToolTipService.ShowOnDisabled="True" />
-            <Button x:Name="CancelButton" Content="Отмена" Style="{StaticResource Wide}" IsCancel="True" Click="OnCancel"
-                    AutomationProperties.Name="Отмена" ToolTip="Закрыть без изменений" />
+            <Button x:Name="OkButton" Content="确定" Style="{StaticResource Wide}" IsDefault="True" IsEnabled="{Binding IsValid}" Click="OnOk"
+                    AutomationProperties.Name="ОК" ToolTip="应用并保存配置" ToolTipService.ShowOnDisabled="True" />
+            <Button x:Name="CancelButton" Content="取消" Style="{StaticResource Wide}" IsCancel="True" Click="OnCancel"
+                    AutomationProperties.Name="Отмена" ToolTip="不保存更改并关闭" />
         </StackPanel>
     </Grid>
 </Window>

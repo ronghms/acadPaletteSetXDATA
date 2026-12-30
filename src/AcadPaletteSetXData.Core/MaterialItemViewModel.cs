@@ -24,7 +24,7 @@ public sealed class MaterialItemViewModel : ObservableObject
     private readonly HashSet<string> mixed = new HashSet<string>();
     public string MaterialKey { get; internal set; } = "";
     private string? groupCategory;
-    public string GroupCategory => groupCategory ?? (IsCategoryMixed ? "Разное" : Category);
+    public string GroupCategory => groupCategory ?? (IsCategoryMixed ? "混合" : Category);
     internal void FreezeGroupCategory() => groupCategory = GroupCategory;
     public bool IsCategoryMixed => mixed.Contains("Category");
     public bool IsNameMixed => mixed.Contains("Name");

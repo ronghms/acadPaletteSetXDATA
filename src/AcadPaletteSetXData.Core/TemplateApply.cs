@@ -37,7 +37,7 @@ public sealed class TemplateApply
     {
         var lines = Templates.Select((template, index) => (index + 1).ToString(CultureInfo.InvariantCulture) + ". " + template.DisplayName +
             (ParameterSchema.SameId(template.Id, Current) ? " *" : "")).ToList();
-        if (HasTemplate) lines.Add(None + ". Без шаблона");
+        if (HasTemplate) lines.Add(None + ". 无模板");
         return lines;
     }
 

@@ -45,7 +45,7 @@ public static class SchemaNodWriter
     {
         if (transaction is null) throw new ArgumentNullException(nameof(transaction));
         var errors = new SchemaValidator(types).Validate(schema).Where(issue => issue.Severity == SchemaIssueSeverity.Error).ToList();
-        if (errors.Count != 0) throw new InvalidOperationException("Схема содержит ошибки: " + string.Join("; ", errors.Select(error => error.ToString())));
+        if (errors.Count != 0) throw new InvalidOperationException("架构包含错误：" + string.Join("; ", errors.Select(error => error.ToString())));
 
         var target = SchemaNod.ToRecords(schema, info);
         var existing = new Dictionary<string, DataRecord>(StringComparer.OrdinalIgnoreCase);

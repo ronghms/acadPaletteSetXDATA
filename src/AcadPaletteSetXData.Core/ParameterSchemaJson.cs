@@ -60,7 +60,7 @@ public static class ParameterSchemaJson
         }
         if (!(root is JsonObject obj))
         {
-            issues.Add(new SchemaIssue(SchemaIssueCode.InvalidJson, SchemaIssue.SchemaObject, "", "корень JSON должен быть объектом"));
+            issues.Add(new SchemaIssue(SchemaIssueCode.InvalidJson, SchemaIssue.SchemaObject, "", "JSON 根必须是对象"));
             return new SchemaLoadResult(null, issues);
         }
         return Read(obj);
@@ -78,9 +78,9 @@ public static class ParameterSchemaJson
             {
                 case "format": return reader.String(value, s => schema.Format = s);
                 case "version": return reader.Int(value, v => schema.Version = v);
-                case "parameters": return reader.Objects(value, schema.Parameters, (item, path) => ReadParameter(reader, item, path), "Параметр");
-                case "enums": return reader.Objects(value, schema.Enums, (item, path) => ReadEnum(reader, item, path), "Справочник");
-                case "templates": return reader.Objects(value, schema.Templates, (item, path) => ReadTemplate(reader, item, path), "Шаблон");
+                case "parameters": return reader.Objects(value, schema.Parameters, (item, path) => ReadParameter(reader, item, path), "参数");
+                case "enums": return reader.Objects(value, schema.Enums, (item, path) => ReadEnum(reader, item, path), "字典");
+                case "templates": return reader.Objects(value, schema.Templates, (item, path) => ReadTemplate(reader, item, path), "模板");
                 default: return null;
             }
         });
@@ -198,12 +198,12 @@ public static class ParameterSchemaJson
                 case "groupBy": return reader.String(value, s => parameter.GroupBy = s);
                 case "key": return reader.String(value, s => parameter.Key = s);
                 case "editor":
-                    if (!(value is JsonObject editor)) return "ожидается объект";
+                    if (!(value is JsonObject editor)) return "应为 对象";
                     parameter.Editor = ReadEditor(reader, editor, path);
                     return "";
                 case "fields":
                     if (!(value is JsonObject fields) || fields.Any(field => !(field.Value is JsonString)))
-                        return "ожидается объект «суффикс»: «Id параметра»";
+                        return "应为对象“后缀”:“参数 Id”";
                     parameter.Fields = fields.Select(field => new RepeatField(field.Key, ((JsonString)field.Value).Value)).ToList();
                     return "";
                 default: return null;
@@ -252,7 +252,7 @@ public static class ParameterSchemaJson
                             field == "key" ? reader.String(fieldValue, s => entry.Key = s) :
                             field == "caption" ? reader.String(fieldValue, s => entry.Caption = s) : null);
                         return entry;
-                    }, path + " / элемент");
+                    }, path + " / 元素");
                 default: return null;
             }
         });
@@ -271,14 +271,14 @@ public static class ParameterSchemaJson
                 case "caption": return reader.String(value, s => template.Caption = s);
                 case "entityTypes": return reader.Strings(value, list => template.EntityTypes = list);
                 case "parameters":
-                    if (!(value is JsonArray array)) return "ожидается массив";
+                    if (!(value is JsonArray array)) return "应为数组";
                     // Validated before mapping so that an invalid list is preserved as a whole in Extra.
-                    if (array.Any(item => !(item is JsonString) && !(item is JsonObject))) return "ожидается массив строк или объектов";
+                    if (array.Any(item => !(item is JsonString) && !(item is JsonObject))) return "应为字符串或对象数组";
                     for (var i = 0; i < array.Count; i++)
                     {
                         if (array[i] is JsonString id) { template.Parameters.Add(new TemplateParameter(id.Value)); continue; }
                         var parameter = new TemplateParameter();
-                        reader.Fields((JsonObject)array[i], parameter, path + " / параметр #" + (i + 1).ToString(CultureInfo.InvariantCulture), TemplateParameterFields, (field, fieldValue) =>
+                        reader.Fields((JsonObject)array[i], parameter, path + " / 参数 #" + (i + 1).ToString(CultureInfo.InvariantCulture), TemplateParameterFields, (field, fieldValue) =>
                         {
                             if (field == "id") return reader.String(fieldValue, s => parameter.Id = s);
                             if (field == "default") { parameter.Default = fieldValue; return ""; }
@@ -328,10 +328,10 @@ public static class ParameterSchemaJson
                 if (problem == "") continue;
                 target.Extra.Add(property.Key, property.Value);
                 if (problem != null)
-                    issues.Add(new SchemaIssue(SchemaIssueCode.InvalidFieldType, path, fieldPrefix + property.Key, problem + "; значение сохранено без изменений"));
+                    issues.Add(new SchemaIssue(SchemaIssueCode.InvalidFieldType, path, fieldPrefix + property.Key, problem + "；值原样保留"));
                 else if (KnownName(property.Key, known) is string expected)
                     issues.Add(new SchemaIssue(SchemaIssueCode.FieldNameCase, path, fieldPrefix + property.Key,
-                        "имена полей чувствительны к регистру, ожидается \"" + expected + "\"; поле сохранено как неизвестное", SchemaIssueSeverity.Warning));
+                        "字段名区分大小写，应为 \"" + expected + "\"；字段已作为未知项保存", SchemaIssueSeverity.Warning));
             }
         }
 
@@ -341,8 +341,8 @@ public static class ParameterSchemaJson
 
         public string? Objects<T>(JsonValue value, List<T> target, Func<JsonObject, string, T> map, string kind)
         {
-            if (!(value is JsonArray array)) return "ожидается массив";
-            if (array.Any(item => !(item is JsonObject))) return "ожидается массив объектов";
+            if (!(value is JsonArray array)) return "应为数组";
+            if (array.Any(item => !(item is JsonObject))) return "应为对象数组";
             for (var i = 0; i < array.Count; i++)
                 target.Add(map((JsonObject)array[i], kind + " #" + (i + 1).ToString(CultureInfo.InvariantCulture)));
             return "";
@@ -350,37 +350,37 @@ public static class ParameterSchemaJson
 
         public string? String(JsonValue value, Action<string> set)
         {
-            if (!(value is JsonString text)) return "ожидается строка";
+            if (!(value is JsonString text)) return "应为 行";
             set(text.Value);
             return "";
         }
 
         public string? Strings(JsonValue value, Action<List<string>> set)
         {
-            if (!(value is JsonArray array) || array.Any(item => !(item is JsonString))) return "ожидается массив строк";
+            if (!(value is JsonArray array) || array.Any(item => !(item is JsonString))) return "应为字符串数组";
             set(array.Select(item => ((JsonString)item).Value).ToList());
             return "";
         }
 
         public string? Bool(JsonValue value, Action<bool> set)
         {
-            if (!(value is JsonBoolean flag)) return "ожидается true или false";
+            if (!(value is JsonBoolean flag)) return "应为 true 或 false";
             set(flag.Value);
             return "";
         }
 
         public string? Int(JsonValue value, Action<int> set)
         {
-            if (!(value is JsonNumber number) || !number.TryGetInt32(out var result)) return "ожидается целое число";
+            if (!(value is JsonNumber number) || !number.TryGetInt32(out var result)) return "应为整数";
             set(result);
             return "";
         }
 
         public string? Double(JsonValue value, Action<double> set)
         {
-            if (!(value is JsonNumber number)) return "ожидается число";
+            if (!(value is JsonNumber number)) return "应为数字";
             var result = number.ToDouble();
-            if (double.IsInfinity(result)) return "число вне диапазона Double";
+            if (double.IsInfinity(result)) return "数值超出 Double 范围";
             set(result);
             return "";
         }

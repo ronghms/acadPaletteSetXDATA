@@ -40,7 +40,7 @@ public sealed class NavigatorProfileEditor : ObservableObject
     }
 
     public bool IsNew { get; }
-    public string Title => IsNew ? "Новый профиль навигатора" : "Профиль навигатора «" + original.Name + "»";
+    public string Title => IsNew ? "新建导航器配置" : "导航器配置“" + original.Name + "”";
     public ObservableCollection<NavigatorColumnEditor> Columns { get; } = new ObservableCollection<NavigatorColumnEditor>();
     public DelegateCommand AddColumnCommand { get; }
     public DelegateCommand RemoveColumnCommand { get; }
@@ -70,8 +70,8 @@ public sealed class NavigatorProfileEditor : ObservableObject
             var lines = new List<string>();
             foreach (var level in tree.Levels)
             {
-                var role = level.IsLeaf ? "имя объекта" : "группа";
-                var state = level.Enabled ? role : level.IsLeaf ? "отключено: имя объекта — тип" : "отключено";
+                var role = level.IsLeaf ? "名称 对象" : "组";
+                var state = level.Enabled ? role : level.IsLeaf ? "已排除：对象名称 — 类型" : "已关闭";
                 lines.Add((level.Index + 1).ToString(CultureInfo.InvariantCulture) + ". " + level.Text + " — " + state);
             }
             return string.Join("\n", lines);
@@ -95,7 +95,7 @@ public sealed class NavigatorProfileEditor : ObservableObject
     public IReadOnlyList<string> Errors => validation.Errors;
     public IReadOnlyList<string> Warnings => validation.Warnings;
     public bool IsValid => validation.IsValid;
-    public string Problems => string.Join("\n", validation.Errors.Concat(validation.Warnings.Select(warning => "Предупреждение: " + warning)));
+    public string Problems => string.Join("\n", validation.Errors.Concat(validation.Warnings.Select(warning => "警告：" + warning)));
 
     public NavigatorProfile ToProfile()
     {
@@ -112,7 +112,7 @@ public sealed class NavigatorProfileEditor : ObservableObject
     {
         var number = 1;
         while (Columns.Any(column => column.Id == "column" + number.ToString(CultureInfo.InvariantCulture))) number++;
-        var added = new NavigatorColumnEditor(new NavigatorColumn("column" + number.ToString(CultureInfo.InvariantCulture), "Колонка " + number.ToString(CultureInfo.InvariantCulture), "NMO_Name"));
+        var added = new NavigatorColumnEditor(new NavigatorColumn("column" + number.ToString(CultureInfo.InvariantCulture), "列 " + number.ToString(CultureInfo.InvariantCulture), "NMO_Name"));
         Add(added);
         SelectedColumn = added;
     }
@@ -150,7 +150,7 @@ public sealed class NavigatorProfileEditor : ObservableObject
         var current = ToProfile();
         var result = current.Validate(schema);
         var errors = result.Errors.ToList();
-        if (IsNew && NavigatorProfile.IsValidId(id) && exists(id)) errors.Add("профиль с id «" + id + "» уже есть");
+        if (IsNew && NavigatorProfile.IsValidId(id) && exists(id)) errors.Add("配置 与 id “" + id + "” 已存在");
         validation = new NavigatorValidation(errors, result.Warnings);
         Notify(nameof(Errors));
         Notify(nameof(Warnings));

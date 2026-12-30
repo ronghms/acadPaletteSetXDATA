@@ -141,7 +141,7 @@ public sealed class LoadTests
             Assert.Equal(1, source.Reads);
             Assert.Equal(LoadData.Objects, source.Values.ParseCount);
             Assert.Equal(LoadData.Objects, source.Values.TreeParseCount);
-            Assert.Contains("VST: объектов " + LoadData.Objects, model.Grid.BuildSummary);
+            Assert.Contains("VST: 个对象 " + LoadData.Objects, model.Grid.BuildSummary);
             output.WriteLine(model.Grid.BuildSummary + " Перестроений без чтения чертежа: " + built + ".");
         }
     }

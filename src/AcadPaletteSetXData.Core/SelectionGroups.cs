@@ -27,7 +27,7 @@ public sealed class SelectionChange : EventArgs
 /// </summary>
 public sealed class SelectionGroup
 {
-    public const string AllName = "Все";
+    public const string AllName = "全部";
 
     internal SelectionGroup(string name, IReadOnlyList<string> handles, bool isAll = false)
     {

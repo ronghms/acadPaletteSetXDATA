@@ -45,7 +45,7 @@ public sealed class DrawingIssue
     /// <summary>The parameter, <c>Table/column</c>, or null for the whole object.</summary>
     public string? Id { get; }
     public string Message { get; }
-    public override string ToString() => "Объект " + Handle + (Id is null ? "" : ", " + Id) + ": " + Message;
+    public override string ToString() => "对象 " + Handle + (Id is null ? "" : ", " + Id) + ": " + Message;
 }
 
 /// <summary>What <c>VELEC_CHECK</c> may fix after the report.</summary>
@@ -92,36 +92,36 @@ public sealed class DrawingCheckReport
             if (group.Key == DrawingIssueKind.DuplicateDeviceId)
             {
                 foreach (var duplicate in Duplicates)
-                    lines.Add("  " + duplicate.DeviceId + ": сохраняет " + duplicate.Original + ", новый GUID — " + string.Join(", ", duplicate.Copies));
+                    lines.Add("  " + duplicate.DeviceId + ": 保存 " + duplicate.Original + ", 新 GUid — " + string.Join(", ", duplicate.Copies));
                 continue;
             }
             foreach (var issue in group) lines.Add("  " + issue);
         }
         lines.Add(IsClean
-            ? string.Format(CultureInfo.InvariantCulture, "Проверено объектов: {0}; замечаний нет.", Objects)
-            : string.Format(CultureInfo.InvariantCulture, "Проверено объектов: {0}; замечаний: {1}, объектов с замечаниями: {2}.", Objects, Issues.Count,
+            ? string.Format(CultureInfo.InvariantCulture, "已检查 {0} 个对象；无问题。", Objects)
+            : string.Format(CultureInfo.InvariantCulture, "已检查 {0} 个对象；问题 {1} 项，涉及 {2} 个对象。", Objects, Issues.Count,
                 Issues.Select(issue => issue.Handle).Distinct(StringComparer.OrdinalIgnoreCase).Count()));
         if (Duplicates.Count != 0 || StalePersist.Count != 0)
-            lines.Add(string.Format(CultureInfo.InvariantCulture, "Исправимо: дубли DEVICE_ID — объектов {0}, Persist — объектов {1}.",
+            lines.Add(string.Format(CultureInfo.InvariantCulture, "可修正：DEVICE_ID 重复 {0} 个对象，Persist {1} 个对象。",
                 Targets(DrawingFix.Duplicates).Count, StalePersist.Count));
         return lines;
     }
 
     public static string Title(DrawingIssueKind kind) => kind switch
     {
-        DrawingIssueKind.DuplicateDeviceId => "Дубли " + XDataV2.DeviceIdKey,
-        DrawingIssueKind.NotInSchema => "Данные вне схемы",
-        DrawingIssueKind.UnknownEnumKey => "Ключи вне справочника",
-        DrawingIssueKind.TypeMismatch => "Несоответствие типу",
-        DrawingIssueKind.UnknownType => "Неизвестный тип схемы",
-        DrawingIssueKind.InvalidValue => "Значения вне ограничений редактора",
-        DrawingIssueKind.StringTooLong => "Строки длиннее " + ParameterTypeRegistry.MaxStringBytes + " байт",
-        DrawingIssueKind.XDataTooLarge => "XDATA больше " + XDataV2.MaxXDataBytes + " байт",
-        DrawingIssueKind.StalePersist => "Устаревшие результаты Persist",
-        DrawingIssueKind.Format => "Повреждённые данные",
-        DrawingIssueKind.NewerFormat => "Более новая версия формата",
-        DrawingIssueKind.LegacyData => "Прежние форматы (VELEC_MIGRATE)",
-        DrawingIssueKind.RepeatRecords => "Пропуски и неполные записи наборов",
+        DrawingIssueKind.DuplicateDeviceId => "重复项 " + XDataV2.DeviceIdKey,
+        DrawingIssueKind.NotInSchema => "架构外数据",
+        DrawingIssueKind.UnknownEnumKey => "字典外的键",
+        DrawingIssueKind.TypeMismatch => "与类型不匹配",
+        DrawingIssueKind.UnknownType => "未知的架构类型",
+        DrawingIssueKind.InvalidValue => "超出编辑器限制的值",
+        DrawingIssueKind.StringTooLong => "字符串长度超过 " + ParameterTypeRegistry.MaxStringBytes + " 字节",
+        DrawingIssueKind.XDataTooLarge => "XDATA 超过 " + XDataV2.MaxXDataBytes + " 字节",
+        DrawingIssueKind.StalePersist => "过期的 Persist 结果",
+        DrawingIssueKind.Format => "损坏的数据",
+        DrawingIssueKind.NewerFormat => "更新版本的格式",
+        DrawingIssueKind.LegacyData => "旧格式（VELEC_MIGRATE）",
+        DrawingIssueKind.RepeatRecords => "记录集缺失与不完整记录",
         _ => kind.ToString()
     };
 }
@@ -160,7 +160,7 @@ public sealed class DrawingCheck
         }
         var duplicates = XDataV2.FindDuplicateDeviceIds(objects);
         var first = duplicates.SelectMany(duplicate => duplicate.Copies.Select(copy => new DrawingIssue(DrawingIssueKind.DuplicateDeviceId, copy,
-            XDataV2.DeviceIdKey, duplicate.DeviceId + " уже у объекта " + duplicate.Original + "; предлагается новый GUID.")));
+            XDataV2.DeviceIdKey, duplicate.DeviceId + " 已在对象 " + duplicate.Original + "；建议使用新的 GUID。")));
         return new DrawingCheckReport(snapshots.Count, first.Concat(issues).ToArray(), duplicates, stale);
     }
 
@@ -195,14 +195,14 @@ public sealed class DrawingCheck
         var covered = new HashSet<string>(StringComparer.Ordinal);
         void Add(DrawingIssueKind kind, string? id, string message) => issues.Add(new DrawingIssue(kind, handle, id, message));
 
-        if (values.Format == XDataFormat.Newer) Add(DrawingIssueKind.NewerFormat, null, "XDATA " + DrawingNames.RegApp + " записан более новой версией формата; только чтение.");
+        if (values.Format == XDataFormat.Newer) Add(DrawingIssueKind.NewerFormat, null, "XDATA " + DrawingNames.RegApp + " 由更新版本的格式写入；只读。");
         if (values.XDataSize > XDataV2.MaxXDataBytes)
-            Add(DrawingIssueKind.XDataTooLarge, null, "оценка размера XDATA " + values.XDataSize.ToString(CultureInfo.InvariantCulture) + " байт.");
+            Add(DrawingIssueKind.XDataTooLarge, null, "XDATA 大小估计 " + values.XDataSize.ToString(CultureInfo.InvariantCulture) + " 字节。");
         foreach (var value in snapshot.XData.Where(item => item.TypeCode == 1000 && item.Value is string))
         {
             var bytes = ParameterTypeRegistry.Utf8Length((string)value.Value);
             if (bytes > ParameterTypeRegistry.MaxStringBytes)
-                Add(DrawingIssueKind.StringTooLong, null, "строка XDATA " + bytes.ToString(CultureInfo.InvariantCulture) + " байт: «" + Short((string)value.Value) + "».");
+                Add(DrawingIssueKind.StringTooLong, null, "行 XDATA " + bytes.ToString(CultureInfo.InvariantCulture) + " 字节： “" + Short((string)value.Value) + "”.");
         }
         foreach (var value in values.Values)
         {
@@ -217,8 +217,8 @@ public sealed class DrawingCheck
         }
         foreach (var warning in values.Warnings)
         {
-            if (covered.Contains(warning) || warning.StartsWith("Размер XDATA", StringComparison.Ordinal) ||
-                values.Format == XDataFormat.Newer && warning.Contains("более новой версией")) continue;
+            if (covered.Contains(warning) || warning.StartsWith("XDATA 大小", StringComparison.Ordinal) ||
+                values.Format == XDataFormat.Newer && warning.Contains("由更新版本")) continue;
             Add(DrawingIssueKind.Format, null, warning);
         }
         var sources = SchemaMigration.FindSources(snapshot);
@@ -226,8 +226,8 @@ public sealed class DrawingCheck
         {
             var pending = migration?.Migrate(snapshot);
             Add(DrawingIssueKind.LegacyData, null, string.Join(", ", sources) + (pending is { Changed: false, Complete: true, Errors.Count: 0 }
-                ? ": перенесено, исходные данные сохранены (удаление — VELEC_MIGRATE «Удалить»)."
-                : "; перенесите командой VELEC_MIGRATE."));
+                ? ": 已迁移，原始数据已保留（删除请使用 VELEC_MIGRATE “删除”）。"
+                : "；请使用 VELEC_MIGRATE 命令迁移。"));
         }
         if (snapshot.Warning != null) Add(DrawingIssueKind.Format, null, snapshot.Warning);
 
@@ -237,7 +237,7 @@ public sealed class DrawingCheck
         try { recalculated = patch.Apply(snapshot, SelectionEdit.RecalculatePersisted(), null); }
         catch (InvalidOperationException error)
         {
-            Add(DrawingIssueKind.StalePersist, null, "пересчёт Persist невозможен: " + error.Message);
+            Add(DrawingIssueKind.StalePersist, null, "无法重算 Persist：" + error.Message);
             return;
         }
         if (XDataWriter.SameData(snapshot, recalculated)) return;
@@ -245,7 +245,7 @@ public sealed class DrawingCheck
         var after = XDataV2.Read(recalculated, schema, types);
         var changed = after.Values.Where(value => !value.IsTable && (values.Find(value.Id) is null || values.Find(value.Id)!.Text != value.Text))
             .Select(value => value.Id).ToArray();
-        Add(DrawingIssueKind.StalePersist, changed.Length == 0 ? null : string.Join(", ", changed), "результат формулы отличается от записанного.");
+        Add(DrawingIssueKind.StalePersist, changed.Length == 0 ? null : string.Join(", ", changed), "公式结果与已写入值不同。");
     }
 
     /// <summary>
@@ -260,15 +260,15 @@ public sealed class DrawingCheck
             if (numbers.Count == 0) continue;
             var gaps = Enumerable.Range(1, numbers[numbers.Count - 1]).Except(numbers).ToArray();
             if (gaps.Length != 0)
-                add(DrawingIssueKind.RepeatRecords, repeat.Id, "нет записей №" + Numbers(gaps) + " (есть №" + Numbers(numbers) +
-                    "); «+ Добавить» продолжит нумерацию с №" + (numbers[numbers.Count - 1] + 1).ToString(CultureInfo.InvariantCulture) + ".");
+                add(DrawingIssueKind.RepeatRecords, repeat.Id, "没有 记录 №" + Numbers(gaps) + " (有 №" + Numbers(numbers) +
+                    "）；“+ 添加”将从 №" + (numbers[numbers.Count - 1] + 1).ToString(CultureInfo.InvariantCulture) + " 继续。");
             foreach (var number in numbers)
             {
                 var missing = repeat.Fields!.Where(field => values.Find(RepeatItems.ItemId(repeat.Id!, number, field.Suffix)) is null)
                     .Select(field => field.Suffix).ToArray();
                 if (missing.Length != 0)
                     add(DrawingIssueKind.RepeatRecords, repeat.Id + "_" + number.ToString(CultureInfo.InvariantCulture),
-                        RepeatItems.Caption(repeat, number) + ": нет " + (missing.Length == 1 ? "поля " : "полей ") + string.Join(", ", missing) + ".");
+                        RepeatItems.Caption(repeat, number) + ": 没有 " + (missing.Length == 1 ? "字段 " : "字段 ") + string.Join(", ", missing) + ".");
             }
         }
     }
@@ -279,15 +279,15 @@ public sealed class DrawingCheck
     {
         switch (value.State)
         {
-            case ObjectValueState.NotInSchema: add(DrawingIssueKind.NotInSchema, id, "Id не описан в схеме, значение «" + Short(value.Text) + "»."); return;
-            case ObjectValueState.UnknownEnumKey: add(DrawingIssueKind.UnknownEnumKey, id, value.Warning ?? "ключ «" + Short(value.Text) + "» отсутствует в справочнике."); return;
-            case ObjectValueState.TypeMismatch: add(DrawingIssueKind.TypeMismatch, id, value.Warning ?? "значение не соответствует типу схемы."); return;
-            case ObjectValueState.UnknownType: add(DrawingIssueKind.UnknownType, id, value.Warning ?? "тип схемы неизвестен этой версии модуля."); return;
+            case ObjectValueState.NotInSchema: add(DrawingIssueKind.NotInSchema, id, "架构中未说明 id，值 “" + Short(value.Text) + "”."); return;
+            case ObjectValueState.UnknownEnumKey: add(DrawingIssueKind.UnknownEnumKey, id, value.Warning ?? "键 “" + Short(value.Text) + "”不在字典中。"); return;
+            case ObjectValueState.TypeMismatch: add(DrawingIssueKind.TypeMismatch, id, value.Warning ?? "值与架构类型不匹配。"); return;
+            case ObjectValueState.UnknownType: add(DrawingIssueKind.UnknownType, id, value.Warning ?? "此模块版本无法识别该架构类型。"); return;
         }
         if (value.IsTable || value.Parameter is null || value.Type is null || schema.Schema is null) return;
         if (value.Type.Kind == ParameterKind.Table || value.Type.Kind == ParameterKind.CalculatedString) return;
         var error = XDataPatch.Check(value.Parameter, value.Type, value.Value, schema.Schema, out _);
-        if (error != null) add(DrawingIssueKind.InvalidValue, id, "«" + Short(value.Text) + "»: " + error);
+        if (error != null) add(DrawingIssueKind.InvalidValue, id, "“" + Short(value.Text) + "”: " + error);
     }
 
     private static string Short(string text) => text.Length <= 40 ? text : text.Substring(0, 40) + "…";

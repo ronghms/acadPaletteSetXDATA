@@ -33,7 +33,7 @@ public sealed class PropertyGridTests
         Assert.Equal(new[] { "Общие", "Обозначение", "Электрика", "Материалы", "Спецификация", "Соединения" }, grid.Roots.Select(row => row.Caption));
         Assert.Equal(PropertyRowKind.Table, grid.Roots[3].Kind);
         Assert.Equal(PropertyRowKind.Collection, grid.Roots[4].Kind);
-        Assert.Equal("0 записей", grid.Roots[4].Value);
+        Assert.Equal("0 记录", grid.Roots[4].Value);
         Assert.Equal("○", grid.Roots[4].StateText);
         Assert.True(grid.Roots[4].ShowAdd && grid.Roots[4].ShowRemoveLast);
         Assert.False(grid.Roots[4].CanRemoveLast);
@@ -84,15 +84,15 @@ public sealed class PropertyGridTests
         Dump(grid);
         var table = grid.Find("t:MATERIALS")!;
         Assert.Equal("Материалы", table.Caption);
-        Assert.Equal("3 строки", table.Value);
+        Assert.Equal("3 行", table.Value);
         Assert.Equal("●", table.StateText);
         Assert.True(table.ShowAdd);
         Assert.False(table.ShowActions);
-        Assert.Contains("Колонки: Категория, Марка, Кол., В спецификацию, Примечание", table.ToolTip);
+        Assert.Contains("列：Категория, Марка, Кол., В спецификацию, Примечание", table.ToolTip);
         Assert.Equal(new[] { "Линейная арматура", PropertyGridViewModel.NoCategory }, table.Children.Select(row => row.Caption));
         var category = table.Children[0];
         Assert.Equal(PropertyRowKind.Category, category.Kind);
-        Assert.Equal("2 строки", category.Value);
+        Assert.Equal("2 行", category.Value);
         var row = category.Children[0];
         Assert.Equal(PropertyRowKind.TableRow, row.Kind);
         Assert.Equal(2, row.Level);
@@ -106,9 +106,9 @@ public sealed class PropertyGridTests
         Assert.Contains("Категория: Линейная арматура", row.ToolTip);
         Assert.Equal("Болт", table.Children[1].Children.Single().Caption);
         // An empty stored table and a table of the template that is not stored.
-        Assert.Equal("0 строк", Grid(Device("B", Pair("Materials", Array.Empty<DataValue>()))).Find("t:MATERIALS")!.Value);
+        Assert.Equal("0 行", Grid(Device("B", Pair("Materials", Array.Empty<DataValue>()))).Find("t:MATERIALS")!.Value);
         var missing = Grid(Device("C")).Find("t:MATERIALS")!;
-        Assert.Equal("0 строк", missing.Value);
+        Assert.Equal("0 行", missing.Value);
         Assert.Equal("○", missing.StateText);
         Assert.False(missing.IsExpandable);
     }
@@ -173,10 +173,10 @@ public sealed class PropertyGridTests
         var old = Row(grid, "Old_Param");
         Assert.Equal("x", old.Value);
         Assert.Equal("!", old.StateText);
-        Assert.Equal("не описан в схеме", old.Note);
+        Assert.Equal("未在架构中说明", old.Note);
         var list = outside.Children[1];
         Assert.Equal(PropertyRowKind.Table, list.Kind);
-        Assert.Equal("1 строка", list.Value);
+        Assert.Equal("1 行", list.Value);
         // Cells of a list outside the schema are mapped in their order: the first is column 1.
         Assert.Equal("1", list.Children.Single().Caption);
         Assert.False(list.ShowAdd);
@@ -229,22 +229,22 @@ public sealed class PropertyGridTests
         Assert.True(none.IsEnabled);
         Assert.True(none.NeedsTemplate);
         Assert.Empty(none.Rows);
-        Assert.Equal("нет", none.TemplateText);
-        Assert.Contains("назначьте шаблон", none.Message);
+        Assert.Equal("没有", none.TemplateText);
+        Assert.Contains("请指定模板", none.Message);
         Assert.False(none.AssignTemplateCommand.CanExecute(null));
 
         var some = Grid(Device("A", Pair("Power", 1.0)), Raw("B", "Line"));
         Assert.True(some.NeedsTemplate);
         Assert.Equal(ObjectCalculation.Various, some.TemplateText);
         Assert.Equal(ObjectCalculation.Various, Row(some, "Power").Value);
-        Assert.Contains("без BobrovXDATA: 1", some.Message);
+        Assert.Contains("无以下各项的对象 BobrovXDATA: 1", some.Message);
 
         // Without a value cache only the earlier formats are shown.
         var selection = new SelectionViewModel(new PropertyEditorViewModel());
         var grid = new PropertyGridViewModel(selection, CultureInfo.InvariantCulture);
         selection.Apply(new[] { Device("A", Pair("Power", 1.0)) });
         Assert.Empty(grid.Rows);
-        Assert.Contains("нет схемы", grid.Message);
+        Assert.Contains("图纸中没有参数架构", grid.Message);
     }
 
     [Fact]
@@ -349,7 +349,7 @@ public sealed class PropertyGridTests
             Assert.Equal(2, source.Reads);
             Assert.Equal(1, built);
             Assert.Equal("3.00", Row(model.Grid, "Power").Value.Replace(',', '.'));
-            Assert.Contains("VST: объектов 1", model.Grid.BuildSummary);
+            Assert.Contains("VST: 个对象 1", model.Grid.BuildSummary);
         }
         // After the controller is disposed ⟳ only rebuilds the tree.
         model.Grid.RefreshCommand.Execute(null);
@@ -357,14 +357,14 @@ public sealed class PropertyGridTests
     }
 
     [Theory]
-    [InlineData(0, "0 строк")]
-    [InlineData(1, "1 строка")]
-    [InlineData(3, "3 строки")]
-    [InlineData(5, "5 строк")]
-    [InlineData(11, "11 строк")]
-    [InlineData(12, "12 строк")]
-    [InlineData(21, "21 строка")]
-    [InlineData(104, "104 строки")]
+    [InlineData(0, "0 行")]
+    [InlineData(1, "1 行")]
+    [InlineData(3, "3 行")]
+    [InlineData(5, "5 行")]
+    [InlineData(11, "11 行")]
+    [InlineData(12, "12 行")]
+    [InlineData(21, "21 行")]
+    [InlineData(104, "104 行")]
     public void RowCountersUseRussianPlurals(int count, string text) => Assert.Equal(text, PropertyGridViewModel.RowsText(count));
 
     /// <summary>TZXDATA 10.6: 1000 objects × 50 parameters are built in at most 300 ms after the snapshots are read.</summary>

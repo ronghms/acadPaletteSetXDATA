@@ -90,11 +90,11 @@ public sealed class RepeatItemsTests
         var patch = new XDataPatch(cache.Schema, culture: CultureInfo.InvariantCulture);
         var device = Device("A");
 
-        Assert.Contains("нет поля «qty»", Assert.Throws<ArgumentException>(() =>
+        Assert.Contains("没有字段 “qty”", Assert.Throws<ArgumentException>(() =>
             patch.Apply(device, SelectionEdit.AddItem("spec", new[] { new KeyValuePair<string, object>("qty", 1.0) }))).Message);
-        Assert.Contains("Параметр spec_1_col: значение меньше min", Assert.Throws<InvalidOperationException>(() =>
+        Assert.Contains("参数 spec_1_col: 值小于 min", Assert.Throws<InvalidOperationException>(() =>
             patch.Apply(device, SelectionEdit.AddItem("spec", new[] { new KeyValuePair<string, object>("col", -1.0) }))).Message);
-        Assert.Contains("не является набором записей", Assert.Throws<InvalidOperationException>(() =>
+        Assert.Contains("不是架构中的记录集（Repeat）。", Assert.Throws<InvalidOperationException>(() =>
             patch.Apply(device, SelectionEdit.AddItem("Spec_Pos"))).Message);
     }
 
@@ -113,8 +113,8 @@ public sealed class RepeatItemsTests
 
         var error = Assert.Throws<InvalidOperationException>(() =>
             drawing.WriteSelection(new[] { "A", "B" }, SelectionEdit.AddItem("spec", new[] { new KeyValuePair<string, object>("pos", text), new KeyValuePair<string, object>("Name", text) })));
-        Assert.Contains("Объект A: запись «Спецификация №" + number + "» не помещается в XDATA", error.Message);
-        Assert.Contains("из 16383 байт", error.Message);
+        Assert.Contains("对象 A: 记录 “Спецификация №" + number + "”超出 XDATA 容量（估计 ", error.Message);
+        Assert.Contains("估计", error.Message);
         // One transaction: B did not get its record either.
         Assert.Same(before, drawing.Snapshots);
         Assert.Equal(new object?[] { "", null }, drawing.Stored("spec_1_pos"));
@@ -179,7 +179,7 @@ public sealed class RepeatItemsTests
         Assert.Equal(new object?[] { 10.0 }, drawing.Stored("spec_1_col"));
         Assert.Equal(new object?[] { "2 Кабель" }, drawing.Stored("Spec_First"));
 
-        Assert.Contains("нет записи «Спецификация №3»", Assert.Throws<InvalidOperationException>(() =>
+        Assert.Contains("没有 记录 “Спецификация №3”", Assert.Throws<InvalidOperationException>(() =>
             drawing.WriteSelection(new[] { "A" }, SelectionEdit.MoveItem("spec", 2, 1))).Message);
         Assert.Throws<ArgumentOutOfRangeException>(() => SelectionEdit.MoveItem("spec", 1, 2));
         Assert.Throws<ArgumentOutOfRangeException>(() => SelectionEdit.DeleteItem("spec", 0));
@@ -214,7 +214,7 @@ public sealed class RepeatItemsTests
         Assert.Empty(RepeatItems.Formulas(schema, spec, 2));
         Assert.Empty(RepeatItems.Formulas(schema, conn));
         var report = RepeatItems.ShiftReport(schema, spec, 1);
-        Assert.Equal("Номера записей «Спецификация» изменились; формулы ссылаются на записи по номеру и теперь используют другие записи: " +
+        Assert.Equal("记录编号“Спецификация”已更改；公式按编号引用记录，现在指向其他记录：" +
             "Spec_First (spec_1_pos, spec_1_Name).", report);
         Assert.Null(RepeatItems.ShiftReport(schema, spec, 2));
         Assert.Null(RepeatItems.ShiftReport(schema, conn, 1));

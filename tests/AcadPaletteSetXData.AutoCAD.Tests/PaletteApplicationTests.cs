@@ -26,7 +26,7 @@ public sealed class PaletteApplicationTests : IDisposable
         application.Initialize();
         var message = Assert.Single(document.Editor.Messages);
         Assert.Contains("acadPaletteSetXDATA", message);
-        Assert.Contains("загружено", message);
+        Assert.Contains("已加载", message);
         Assert.Contains("XDATAPALETTE", message);
         // Issue #53: the plugin no longer offers a «Bobrov» menu or ribbon tab.
         Assert.DoesNotContain("Bobrov", message);

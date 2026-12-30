@@ -181,7 +181,7 @@ public sealed class SchemaMigration
 
     public SchemaMigration(SchemaSnapshot schema, bool removeSources, ParameterTypeRegistry? types = null, Func<Guid>? newGuid = null, CultureInfo? culture = null)
     {
-        this.schema = schema?.Schema != null ? schema : throw new InvalidOperationException("Схема параметров не загружена; выполните VELEC_SCHEMA_IMPORT.");
+        this.schema = schema?.Schema != null ? schema : throw new InvalidOperationException("未加载参数架构；请执行 VELEC_SCHEMA_IMPORT。");
         RemoveSources = removeSources;
         this.types = types ?? ParameterTypeRegistry.Default;
         this.newGuid = newGuid ?? Guid.NewGuid;
@@ -225,15 +225,15 @@ public sealed class SchemaMigration
         var lines = new List<string>();
         foreach (var result in results.Where(item => item.Changed || item.Errors.Count != 0 || item.Warnings.Count != 0))
         {
-            var text = "Объект " + result.Handle + " (" + result.EntityType + ")";
+            var text = "对象 " + result.Handle + " (" + result.EntityType + ")";
             if (result.Sources.Count != 0) text += ": " + string.Join(", ", result.Sources);
-            if (result.Errors.Count != 0) text += " — не изменяется";
-            else if (!result.Changed) text += " — уже перенесено";
+            if (result.Errors.Count != 0) text += " — 未更改";
+            else if (!result.Changed) text += " — 已迁移";
             lines.Add(text);
-            if (result.Migrated.Count != 0) lines.Add("  перенесено: " + string.Join(", ", result.Migrated));
-            if (result.Renamed.Count != 0) lines.Add("  переименовано: " + string.Join(", ", result.Renamed));
-            if (result.NewDeviceId) lines.Add("  создан " + XDataV2.DeviceIdKey);
-            if (result.SourcesRemoved) lines.Add("  исходные данные удаляются");
+            if (result.Migrated.Count != 0) lines.Add("  已迁移： " + string.Join(", ", result.Migrated));
+            if (result.Renamed.Count != 0) lines.Add("  已重命名： " + string.Join(", ", result.Renamed));
+            if (result.NewDeviceId) lines.Add("  已创建 " + XDataV2.DeviceIdKey);
+            if (result.SourcesRemoved) lines.Add("  原始数据将被删除");
             foreach (var warning in result.Warnings) lines.Add("  ! " + warning);
             foreach (var error in result.Errors) lines.Add("  × " + error);
         }
@@ -242,11 +242,11 @@ public sealed class SchemaMigration
         var failed = results.Count(item => item.Errors.Count != 0);
         var incomplete = results.Count(item => item.HasLegacy && !item.Complete && item.Errors.Count == 0);
         lines.Add(string.Format(CultureInfo.InvariantCulture,
-            "Объектов: {0}, с прежними данными: {1}, изменяется: {2}, без изменений: {3}, с ошибками: {4}, перенесено не полностью: {5}.",
+            "对象：{0}，含旧数据：{1}，将修改：{2}，无变化：{3}，含错误：{4}，未完全迁移：{5}。",
             results.Count, legacy, changed, results.Count - changed - failed, failed, incomplete));
         lines.Add(removeSources
-            ? "Исходные данные удаляются у объектов, перенесённых полностью."
-            : "Исходные данные сохраняются (строки v1 — в " + DrawingNames.BackupRegApp + ").");
+            ? "完全迁移的对象将删除原始数据。"
+            : "原始数据已保留（v1 行位于 " + DrawingNames.BackupRegApp + ").");
         return lines;
     }
 
@@ -325,7 +325,7 @@ public sealed class SchemaMigration
         private readonly List<string> errors = new List<string>();
         private bool complete = true;
 
-        public Run(SchemaMigration owner, EntityDataSnapshot snapshot) { this.owner = owner; this.snapshot = snapshot; name = "Объект " + snapshot.Handle + ": "; }
+        public Run(SchemaMigration owner, EntityDataSnapshot snapshot) { this.owner = owner; this.snapshot = snapshot; name = "对象 " + snapshot.Handle + ": "; }
 
         private SchemaSnapshot Schema => owner.schema;
 
@@ -335,13 +335,13 @@ public sealed class SchemaMigration
             var sections = Sections(xdata);
             var app = XDataV2.FindApp(xdata);
             var format = XDataV2.FormatOf(xdata);
-            if (app != null && app.Value.Others) return Fail("XDATA " + DrawingNames.RegApp + " повторяется; объект не изменяется.");
-            if (format == XDataFormat.Newer) return Fail("XDATA " + DrawingNames.RegApp + " записан более новой версией формата; объект не изменяется.");
+            if (app != null && app.Value.Others) return Fail("XDATA " + DrawingNames.RegApp + " 重复；对象未修改。");
+            if (format == XDataFormat.Newer) return Fail("XDATA " + DrawingNames.RegApp + " 由更新版本的格式写入；对象未修改。");
             if (sections.Count(section => Kind(section.Name) == SourceKind.Backup) > 1)
-                return Fail("XDATA " + DrawingNames.BackupRegApp + " повторяется; объект не изменяется.");
+                return Fail("XDATA " + DrawingNames.BackupRegApp + " 重复；对象未修改。");
             var hasBackup = sections.Any(section => Kind(section.Name) == SourceKind.Backup && section.End > section.Start + 1);
             if (format == XDataFormat.V1 && hasBackup)
-                return Fail("есть и строки v1 " + DrawingNames.RegApp + ", и их копия " + DrawingNames.BackupRegApp + "; объект не изменяется.");
+                return Fail("同时存在 v1 行 " + DrawingNames.RegApp + "，及其副本 " + DrawingNames.BackupRegApp + "；对象未修改。");
 
             foreach (var section in sections)
             {
@@ -353,9 +353,9 @@ public sealed class SchemaMigration
                 if (version >= XDataV2.FormatVersion)
                 {
                     // An earlier plugin wrote v2 pairs under SMARTLINE: they are copied as they are.
-                    if (kind != SourceKind.Legacy || version > XDataV2.FormatVersion) { Incomplete(source + ": неизвестная версия формата " + version + "."); continue; }
+                    if (kind != SourceKind.Legacy || version > XDataV2.FormatVersion) { Incomplete(source + "：未知格式版本 " + version + "."); continue; }
                     typed.AddRange(XDataV2.Tokens.ReadPairs(xdata, section.Start + 2, section.End, out var damaged));
-                    if (damaged) Incomplete(source + ": незакрытый или лишний список XDATA.");
+                    if (damaged) Incomplete(source + ": XDATA 列表未闭合或多余。");
                     continue;
                 }
                 ReadStrings(xdata, version is null ? section.Start + 1 : section.Start + 2, section.End, source, null);
@@ -375,13 +375,13 @@ public sealed class SchemaMigration
             if (format == XDataFormat.V2)
             {
                 nodes = XDataV2.Tokens.ReadPairs(xdata, app!.Value.Start + 2, app.Value.End, out var damaged);
-                if (damaged) return Fail("незакрытый или лишний список XDATA " + DrawingNames.RegApp + "; объект не изменяется.");
+                if (damaged) return Fail("XDATA 列表未闭合或多余 " + DrawingNames.RegApp + "；对象未修改。");
             }
             Rename(nodes);
             var hadDeviceId = nodes.Any(node => ParameterSchema.SameId(node.Id, XDataV2.DeviceIdKey));
             foreach (var node in typed)
             {
-                if (node.Id is null) { Incomplete(DrawingNames.LegacyRegApp + ": значение без Id не перенесено."); continue; }
+                if (node.Id is null) { Incomplete(DrawingNames.LegacyRegApp + "：无 Id 的值未迁移。"); continue; }
                 if (ParameterSchema.SameId(node.Id, XDataV2.FormatKey)) continue;
                 var id = owner.Map.Renames.TryGetValue(node.Id, out var target) ? target : node.Id;
                 if (nodes.Any(item => ParameterSchema.SameId(item.Id, id))) continue;
@@ -403,7 +403,7 @@ public sealed class SchemaMigration
             }
 
             var remove = owner.RemoveSources && complete && sources.Count != 0;
-            if (owner.RemoveSources && !complete && sources.Count != 0) warnings.Add("перенесено не полностью: исходные данные сохраняются.");
+            if (owner.RemoveSources && !complete && sources.Count != 0) warnings.Add("未完全迁移：原始数据已保留。");
             var after = Build(xdata, sections, app, format, nodes, remove);
             var records = remove && xml.Count != 0 ? snapshot.Records.Where(record => !xml.Contains(record)).ToArray() : snapshot.Records;
             var result = new EntityDataSnapshot(snapshot.Handle, snapshot.EntityType, after, records, snapshot.Warning,
@@ -417,10 +417,10 @@ public sealed class SchemaMigration
             if (XDataWriter.SameData(snapshot, result)) return Done(snapshot, false, false);
             var tooLong = result.XData.FirstOrDefault(value => value.TypeCode == 1000 && value.Value is string text &&
                 ParameterTypeRegistry.Utf8Length(text) > ParameterTypeRegistry.MaxStringBytes);
-            if (tooLong != null) return Fail("строка XDATA длиннее " + ParameterTypeRegistry.MaxStringBytes + " байт; объект не изменяется.");
+            if (tooLong != null) return Fail("行 XDATA 长于 " + ParameterTypeRegistry.MaxStringBytes + " 字节；对象未修改。");
             var size = XDataV2.EstimateSize(result.XData);
             if (size > XDataV2.MaxXDataBytes && size > XDataV2.EstimateSize(xdata))
-                return Fail("XDATA превысит " + XDataV2.MaxXDataBytes + " байт (оценка " + size + "); объект не изменяется.");
+                return Fail("XDATA 将超过 " + XDataV2.MaxXDataBytes + " 字节（估计 " + size + "）；对象未修改。");
             return Done(result, remove, newDeviceId);
         }
 
@@ -457,13 +457,13 @@ public sealed class SchemaMigration
                     var damaged = false;
                     var next = XDataV2.Tokens.Skip(values, i, end, ref damaged);
                     var close = damaged ? next : next - 1;
-                    if (damaged) Incomplete(source + ": незакрытый список XDATA.");
+                    if (damaged) Incomplete(source + ": XDATA 列表未闭合。");
                     if (label is null) ReadStrings(values, i + 1, close, source, row);
-                    else if (row != null) Incomplete(source + ": вложенный список «" + label + "» не перенесён.");
+                    else if (row != null) Incomplete(source + "：嵌套列表“" + label + "”未迁移。");
                     else
                     {
                         var table = owner.Map.Table(label, Schema, owner.types);
-                        if (table is null) Incomplete(source + ": список «" + label + "» не сопоставлен с таблицей схемы.");
+                        if (table is null) Incomplete(source + ": 列表 “" + label + "” 未与架构表格匹配。");
                         else
                         {
                             var item = new LegacyRow(table, source);
@@ -475,9 +475,9 @@ public sealed class SchemaMigration
                     i = next;
                     continue;
                 }
-                if (label != null) Incomplete(source + ": строка «" + label + "» без списка не перенесена.");
+                if (label != null) Incomplete(source + ": 行 “" + label + "”无列表，未迁移。");
                 label = null;
-                if (XDataV2.Tokens.IsBracket(value, "}")) Incomplete(source + ": закрывающая скобка без открывающей.");
+                if (XDataV2.Tokens.IsBracket(value, "}")) Incomplete(source + ": 右括号缺少左括号。");
                 else if (value.TypeCode == 1000 && value.Value is string text)
                 {
                     var index = text.IndexOf('=');
@@ -485,15 +485,15 @@ public sealed class SchemaMigration
                         (row?.Fields ?? fields).Add(new Field(text.Substring(0, index).Trim(), text.Substring(index + 1), source));
                     else label = text;
                 }
-                else Incomplete(source + ": значение с кодом " + value.TypeCode.ToString(CultureInfo.InvariantCulture) + " не перенесено.");
+                else Incomplete(source + "：带代码的值 " + value.TypeCode.ToString(CultureInfo.InvariantCulture) + " 未迁移。");
                 i++;
             }
-            if (label != null) Incomplete(source + ": строка «" + label + "» без списка не перенесена.");
+            if (label != null) Incomplete(source + ": 行 “" + label + "”无列表，未迁移。");
         }
 
         private void ReadXml(XElement root, string source)
         {
-            if (root.Attributes().Any()) Incomplete(source + ": атрибуты VisualTreeString не перенесены.");
+            if (root.Attributes().Any()) Incomplete(source + "：VisualTreeString 属性未迁移。");
             foreach (var element in root.Elements())
             {
                 if (element.Name.LocalName == "Properties")
@@ -506,14 +506,14 @@ public sealed class SchemaMigration
                     foreach (var material in element.Elements())
                     {
                         var table = owner.Map.Table(material.Name.LocalName, Schema, owner.types);
-                        if (table is null) { Incomplete(source + ": элемент «" + material.Name.LocalName + "» не сопоставлен с таблицей схемы."); continue; }
+                        if (table is null) { Incomplete(source + "：元素“" + material.Name.LocalName + "” 未与架构表格匹配。"); continue; }
                         var row = new LegacyRow(table, source);
                         foreach (var field in material.Attributes()) row.Fields.Add(new Field(field.Name.LocalName, field.Value, source));
                         foreach (var field in material.Elements()) row.Fields.Add(new Field(field.Name.LocalName, field.Value, source));
                         rows.Add(row);
                     }
                 }
-                else Incomplete(source + ": элемент «" + element.Name.LocalName + "» не перенесён.");
+                else Incomplete(source + "：元素“" + element.Name.LocalName + "”未迁移。");
             }
         }
 
@@ -529,7 +529,7 @@ public sealed class SchemaMigration
                 if (!owner.Map.Renames.TryGetValue(node.Id!, out var target)) continue;
                 if (nodes.Any(other => ParameterSchema.SameId(other.Id, target)))
                 {
-                    warnings.Add(node.Id + ": значение " + target + " уже есть; переименование не выполнено.");
+                    warnings.Add(node.Id + ": 值 " + target + " 已存在；未执行重命名。");
                     continue;
                 }
                 var all = new List<DataValue> { new DataValue(1000, target) };
@@ -553,7 +553,7 @@ public sealed class SchemaMigration
                     if (cells[j].Id is null || !owner.Map.Renames.TryGetValue(cells[j].Id!, out var target)) continue;
                     if (cells.Any(other => ParameterSchema.SameId(other.Id, target)))
                     {
-                        warnings.Add(table.Id + "/" + cells[j].Id + ": колонка " + target + " уже есть; переименование не выполнено.");
+                        warnings.Add(table.Id + "/" + cells[j].Id + ": 列 " + target + " 已存在；未执行重命名。");
                         continue;
                     }
                     var all = new List<DataValue> { new DataValue(1000, target) };
@@ -578,13 +578,13 @@ public sealed class SchemaMigration
             foreach (var field in fields)
             {
                 var id = owner.Map.Field(field.Key, Schema, owner.types);
-                if (id is null) { Incomplete(field.Source + ": поле «" + field.Key + "» не сопоставлено с параметром схемы."); continue; }
+                if (id is null) { Incomplete(field.Source + ": 字段 “" + field.Key + "” 未与架构参数匹配。"); continue; }
                 var value = Convert(id, field.Value, field.Source + ": " + field.Key);
                 if (value is null) continue;
                 if (values.TryGetValue(id, out var earlier))
                 {
                     if (!SameValue(earlier.Value, value))
-                        warnings.Add(id + ": «" + earlier.Field.Value + "» (" + earlier.Field.Source + ") заменено на «" + field.Value + "» (" + field.Source + ").");
+                        warnings.Add(id + ": “" + earlier.Field.Value + "” (" + earlier.Field.Source + "）已替换为“" + field.Value + "” (" + field.Source + ").");
                 }
                 else order.Add(id);
                 values[id] = (field, value);
@@ -597,7 +597,7 @@ public sealed class SchemaMigration
                 {
                     // A value stored in v2 wins: the migration never overwrites it (a repeated run changes nothing).
                     if (stored.Value.Count != 1 || !SameValue(stored.Value[0], value))
-                        warnings.Add(id + ": в v2 уже записано другое значение; «" + field.Value + "» (" + field.Source + ") не перенесено.");
+                        warnings.Add(id + "：v2 中已写入其他值；“" + field.Value + "” (" + field.Source + "）未迁移。");
                     continue;
                 }
                 XDataPatch.Set(nodes, XDataPatch.Pair(id, value));
@@ -620,14 +620,14 @@ public sealed class SchemaMigration
                     foreach (var field in row.Fields)
                     {
                         var column = MigrationMap.Column(row.Table, field.Key, Schema, owner.types);
-                        if (column is null) { Incomplete(row.Source + ": поле «" + field.Key + "» строки " + table.Id + " не сопоставлено с колонкой."); continue; }
+                        if (column is null) { Incomplete(row.Source + ": 字段 “" + field.Key + "”行 " + table.Id + " 未与列匹配。"); continue; }
                         var value = Convert(column, field.Value, row.Source + ": " + table.Id + "/" + field.Key);
                         if (value != null) XDataPatch.Set(cells, XDataPatch.Pair(column, value));
                     }
                     if (cells.Count == 0) continue;
                     var rowKey = key is null ? null : XDataPatch.RowKey(cells, key);
                     if (rowKey != null && !keys.Add(rowKey))
-                        warnings.Add(table.Id + ": строка с ключом «" + rowKey + "» повторяется; групповое редактирование изменит обе.");
+                        warnings.Add(table.Id + ": 行 键为 “" + rowKey + "”重复；批量编辑将同时修改两者。");
                     items.AddRange(XDataPatch.Row(cells).All);
                 }
                 if (items.Count == 1) continue;
@@ -654,15 +654,15 @@ public sealed class SchemaMigration
                     reference?.Items.FirstOrDefault(item => string.Equals(item.Caption, text, StringComparison.OrdinalIgnoreCase))?.Key ?? text;
                 if (ParameterTypeRegistry.Utf8Length(key) > ParameterTypeRegistry.MaxStringBytes)
                 {
-                    Incomplete(what + ": значение длиннее " + ParameterTypeRegistry.MaxStringBytes + " байт UTF-8 не перенесено.");
+                    Incomplete(what + ": 值 长于 " + ParameterTypeRegistry.MaxStringBytes + " 字节 UTF-8 未迁移。");
                     return null;
                 }
                 if (reference != null && reference.FindItem(key) is null && parameter.Editor?.AllowCustom != true)
-                    warnings.Add(what + ": ключ «" + key + "» отсутствует в справочнике " + reference.Id + ".");
+                    warnings.Add(what + ": 键 “" + key + "”不在字典 " + reference.Id + ".");
                 return type.ToXData(key);
             }
             var error = XDataPatch.Check(parameter, type, text, Schema.Schema!, out var converted);
-            if (error != null) { Incomplete(what + ": «" + text + "» не перенесено (" + error + ")."); return null; }
+            if (error != null) { Incomplete(what + ": “" + text + "”未迁移（" + error + ")."); return null; }
             return type.ToXData(converted);
         }
 

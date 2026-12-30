@@ -47,7 +47,7 @@ internal static class AutoCadSchemaNod
                 AutoCadDataReader.ReadDictionary(transaction, rootId, "", records, warnings, 0, visited, ids);
             else
             {
-                warnings.Add(DrawingNames.NodRoot + " не является словарём (DBDictionary).");
+                warnings.Add(DrawingNames.NodRoot + " 不是字典（DBDictionary）。");
                 visited.Add(rootId);
             }
         }
@@ -111,7 +111,7 @@ internal sealed class AutoCadSchemaNodTransaction : ISchemaNodTransaction
         }
         var dictionary = (DBDictionary)transaction!.GetObject(parent, OpenMode.ForWrite);
         if (dictionary.Contains(key))
-            throw new InvalidOperationException(DrawingNames.NodRoot + "/" + record.Name + " занят объектом другого типа.");
+            throw new InvalidOperationException(DrawingNames.NodRoot + "/" + record.Name + " 被另一类型的对象占用。");
         var created = new Xrecord { Data = buffer };
         recordIds[record.Name] = dictionary.SetAt(key, created);
         transaction.AddNewlyCreatedDBObject(created, true);
@@ -157,7 +157,7 @@ internal sealed class AutoCadSchemaNodTransaction : ISchemaNodTransaction
         {
             var id = parent.GetAt(key);
             if (transaction.GetObject(id, OpenMode.ForRead) is DBDictionary) return id;
-            throw new InvalidOperationException(key + " в " + DrawingNames.NodRoot + " не является словарём (DBDictionary).");
+            throw new InvalidOperationException(key + " 在 " + DrawingNames.NodRoot + " 不是字典（DBDictionary）。");
         }
         // GetObject instead of UpgradeOpen: the parent may already be open for write in this transaction
         // (VELEC just created, or a second section created), and UpgradeOpen would throw eWasOpenForWrite.

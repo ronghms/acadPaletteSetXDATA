@@ -37,17 +37,17 @@ internal sealed class AutoCadXDataWriteTransaction : IXDataWriteTransaction
         try
         {
             // Autodesk defines each named lock as an action; localCommandName labels native Undo.
-            var name = command ?? ("XDATAPALETTEEDIT", "Изменение XDATA");
+            var name = command ?? ("XDATAPALETTEEDIT", "修改 XDATA");
             documentLock = document.LockDocument(DocumentLockMode.Write, name.Global, name.Local, false);
             var ids = selected?.ToArray() ?? Implied(document);
             if (ids.Length != handles.Count || !new HashSet<string>(ids.Select(id => id.Handle.ToString())).SetEquals(handles))
-                throw new InvalidOperationException("Выделение изменилось; повторите ввод после обновления панели.");
+                throw new InvalidOperationException("选择集已更改；请刷新面板后重试。");
             transaction = database.TransactionManager.StartTransaction();
             var reader = new AutoCadDataReader(transaction);
             foreach (var id in ids)
             {
                 if (id.IsNull || !id.IsValid || id.IsErased || !(transaction.GetObject(id, OpenMode.ForRead) is Entity entity))
-                    throw new InvalidOperationException("Выбранный объект больше недоступен.");
+                    throw new InvalidOperationException("所选对象不再可用。");
                 var before = reader.ReadEntity(entity, recordIds);
                 snapshots.Add(before);
                 entities.Add(before.Handle, (entity, before));
@@ -59,7 +59,7 @@ internal sealed class AutoCadXDataWriteTransaction : IXDataWriteTransaction
     private static ObjectId[] Implied(Document document)
     {
         var selection = document.Editor.SelectImplied();
-        if (selection.Status != PromptStatus.OK) throw new InvalidOperationException("Выделение изменилось.");
+        if (selection.Status != PromptStatus.OK) throw new InvalidOperationException("选择集已更改。");
         return selection.Value.GetObjectIds();
     }
 
@@ -92,7 +92,7 @@ internal sealed class AutoCadXDataWriteTransaction : IXDataWriteTransaction
         }
         // VELEC_MIGRATE with «Удалить»: records are only removed, the kept ones are the same instances.
         if (snapshot.Records.Any(after => !change.Before.Records.Any(before => ReferenceEquals(before, after))))
-            throw new InvalidOperationException("Объект " + snapshot.Handle + ": XRecord можно только сохранить или удалить.");
+            throw new InvalidOperationException("对象 " + snapshot.Handle + ": XRecord 只能保存或删除。");
         foreach (var before in change.Before.Records.Where(before => !snapshot.Records.Any(after => ReferenceEquals(before, after))))
             transaction.GetObject(recordIds[before], OpenMode.ForWrite).Erase();
     }

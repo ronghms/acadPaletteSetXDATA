@@ -17,7 +17,7 @@ namespace AcadPaletteSetXData.Core;
 public sealed class SchemaEditorViewModel : ObservableObject
 {
     /// <summary><c>source</c> of the NOD <c>INFO</c> stamp written by «Применить».</summary>
-    public const string StampSource = "Редактор схемы";
+    public const string StampSource = "架构编辑器";
     /// <summary><c>mode</c> of the NOD <c>INFO</c> stamp written by «Применить».</summary>
     public const string StampMode = "Edit";
 
@@ -152,8 +152,8 @@ public sealed class SchemaEditorViewModel : ObservableObject
     /// <summary>Result of the last action, e.g. why a deletion was refused.</summary>
     public string Status { get => status; private set => SetProperty(ref status, value); }
     public string Summary =>
-        "Параметров: " + Draft.Parameters.Count + ", справочников: " + Draft.Enums.Count + ", шаблонов: " + Draft.Templates.Count +
-        (isDirty ? "; изменений: " + changes.Count : "; без изменений") + (HasErrors ? "; ошибок: " + ErrorCount : "");
+        "参数：" + Draft.Parameters.Count + ", 字典: " + Draft.Enums.Count + ", 模板: " + Draft.Templates.Count +
+        (isDirty ? "；更改：" + changes.Count : "; 未作更改") + (HasErrors ? "; 错误: " + ErrorCount : "");
     /// <summary>Ids of enums for the <c>enum</c> field.</summary>
     public IReadOnlyList<string> EnumIds => enumIds;
     /// <summary>Ids of parameters for <c>columns</c>, <c>groupBy</c>, <c>key</c> and <c>@@[...]</c> hints.</summary>
@@ -185,7 +185,7 @@ public sealed class SchemaEditorViewModel : ObservableObject
 
     public ParameterDraft AddParameter()
     {
-        var model = new SchemaParameter { Id = NewId("Param", id => Draft.FindParameter(id) != null), Type = "String", Caption = "Новый параметр" };
+        var model = new SchemaParameter { Id = NewId("Param", id => Draft.FindParameter(id) != null), Type = "String", Caption = "新参数" };
         if (SelectedParameter?.Model.Group != null) model.Group = SelectedParameter.Model.Group;
         var index = SelectedParameter is null ? Draft.Parameters.Count : Draft.Parameters.IndexOf(SelectedParameter.Model) + 1;
         Draft.Parameters.Insert(index, model);
@@ -195,7 +195,7 @@ public sealed class SchemaEditorViewModel : ObservableObject
         Notify(nameof(ParameterSearch));
         Filter();
         SelectedParameter = item;
-        Status = "Добавлен параметр " + model.Id + ".";
+        Status = "已添加参数 " + model.Id + ".";
         Changed();
         return item;
     }
@@ -207,17 +207,17 @@ public sealed class SchemaEditorViewModel : ObservableObject
         var id = item.Model.Id;
         var used = StoredCount(id);
         if (used != 0)
-            return Refuse(StoredName(id) + " хранится в объектах чертежа (" + used + ") — удаление запрещено.");
+            return Refuse(StoredName(id) + " 存储在图纸对象中 (" + used + "）— 禁止删除。");
         var references = References(item.Model);
         if (references.Count != 0)
-            return Refuse("Параметр " + id + " используется: " + string.Join(", ", references) + " — сначала уберите ссылки.");
+            return Refuse("参数 " + id + " 使用于： " + string.Join(", ", references) + " — 请先移除引用。");
         var index = Parameters.IndexOf(item);
         Draft.Parameters.Remove(item.Model);
         Parameters.Remove(item);
         ClearInputErrors(item);
         Filter();
         SelectedParameter = FilteredParameters.Count == 0 ? null : FilteredParameters[Math.Min(Math.Max(index, 0), FilteredParameters.Count - 1)];
-        Status = "Параметр " + id + " удалён.";
+        Status = "参数 " + id + " 已删除。";
         Changed();
         return true;
     }
@@ -251,17 +251,17 @@ public sealed class SchemaEditorViewModel : ObservableObject
             if (template.Parameters.Any(item => ParameterSchema.SameId(item.Id, id) ||
                 item.Default is JsonString text && Types.Find(Draft.FindParameter(item.Id)?.Type)?.Kind == ParameterKind.CalculatedString &&
                 CalculatedFormat.References(text.Value).Any(reference => ParameterSchema.SameId(reference, id))))
-                result.Add("шаблон " + template.Id);
+                result.Add("模板 " + template.Id);
         foreach (var other in Draft.Parameters)
         {
             if (ReferenceEquals(other, parameter)) continue;
             if ((other.Columns?.Any(column => ParameterSchema.SameId(column, id)) ?? false) ||
                 ParameterSchema.SameId(other.GroupBy, id) || ParameterSchema.SameId(other.Key, id))
-                result.Add("таблица " + other.Id);
+                result.Add("表格 " + other.Id);
             if (other.Format != null && CalculatedFormat.References(other.Format).Any(reference => ParameterSchema.SameId(reference, id)))
-                result.Add("формула " + other.Id);
+                result.Add("公式 " + other.Id);
             if (other.Fields?.Any(field => ParameterSchema.SameId(field.Parameter, id)) ?? false)
-                result.Add("набор записей " + other.Id);
+                result.Add("记录集 " + other.Id);
         }
         return result;
     }
@@ -274,19 +274,19 @@ public sealed class SchemaEditorViewModel : ObservableObject
     public string FormulaPreview(SchemaParameter parameter)
     {
         if (Types.Find(parameter.Type)?.Kind != ParameterKind.CalculatedString) return "";
-        if (Selection.Count == 0) return "Нет выбранного объекта: выберите объект до открытия редактора, чтобы увидеть результат.";
+        if (Selection.Count == 0) return "未选中对象：请在打开编辑器前选择一个对象以查看结果。";
         try
         {
             var schema = new SchemaSnapshot(new SchemaNodReadResult(Draft, null, Array.Empty<SchemaIssue>()));
             var values = XDataV2.Read(Selection[0], schema, Types);
             var result = string.IsNullOrEmpty(parameter.Id) ? null : new ObjectCalculation(values, Culture, Types).Find(parameter.Id!);
             var source = " (" + Selection[0].EntityType + " [" + Selection[0].Handle + "])";
-            if (result is null) return "Формула не вычислена" + source;
-            return result.IsError ? "Ошибка: " + result.Error + source : "«" + result.Text + "»" + source;
+            if (result is null) return "公式未计算" + source;
+            return result.IsError ? "错误：" + result.Error + source : "“" + result.Text + "”" + source;
         }
         catch (Exception error) when (!(error is OutOfMemoryException))
         {
-            return "Ошибка: " + error.Message;
+            return "错误：" + error.Message;
         }
     }
 
@@ -297,7 +297,7 @@ public sealed class SchemaEditorViewModel : ObservableObject
         if (old == value) return false;
         var used = StoredCount(old);
         if (used != 0 && !ParameterSchema.SameId(old, value))
-            return Refuse(StoredName(old) + " хранится в объектах чертежа (" + used + ") — менять Id нельзя.");
+            return Refuse(StoredName(old) + " 存储在图纸对象中 (" + used + "）— 不可更改 Id。");
         item.Model.Id = value;
         if (!string.IsNullOrEmpty(old) && SchemaValidator.IsValidId(value) && Draft.Parameters.Count(p => ParameterSchema.SameId(p.Id, old)) == 0)
         {
@@ -341,7 +341,7 @@ public sealed class SchemaEditorViewModel : ObservableObject
 
     private string StoredName(string? id, bool capital = true)
     {
-        var name = RepeatItems.IsRepeat(Current?.FindParameter(id), Types) ? "набор записей " : "параметр ";
+        var name = RepeatItems.IsRepeat(Current?.FindParameter(id), Types) ? "记录集 " : "参数 ";
         return (capital ? char.ToUpperInvariant(name[0]) + name.Substring(1) : name) + id;
     }
 
@@ -351,13 +351,13 @@ public sealed class SchemaEditorViewModel : ObservableObject
 
     public EnumDraft AddEnum()
     {
-        var model = new SchemaEnum { Id = NewId("Enum", id => Draft.FindEnum(id) != null), Caption = "Новый справочник" };
-        model.Items.Add(new SchemaEnumItem("KEY1", "Значение 1"));
+        var model = new SchemaEnum { Id = NewId("Enum", id => Draft.FindEnum(id) != null), Caption = "新建字典" };
+        model.Items.Add(new SchemaEnumItem("KEY1", "值 1"));
         Draft.Enums.Add(model);
         var item = new EnumDraft(this, model);
         Enums.Add(item);
         SelectedEnum = item;
-        Status = "Добавлен справочник " + model.Id + ".";
+        Status = "已添加字典 " + model.Id + ".";
         Changed();
         return item;
     }
@@ -368,13 +368,13 @@ public sealed class SchemaEditorViewModel : ObservableObject
         if (item is null) return false;
         var users = ParametersOf(item.Model.Id);
         if (users.Count != 0)
-            return Refuse("Справочник " + item.Model.Id + " используется параметрами: " + string.Join(", ", users.Select(p => p.Id)) + " — удаление запрещено.");
+            return Refuse("字典 " + item.Model.Id + " 被以下参数使用： " + string.Join(", ", users.Select(p => p.Id)) + " — 禁止删除。");
         var index = Enums.IndexOf(item);
         Draft.Enums.Remove(item.Model);
         Enums.Remove(item);
         ClearInputErrors(item);
         SelectedEnum = Enums.Count == 0 ? null : Enums[Math.Min(index, Enums.Count - 1)];
-        Status = "Справочник " + item.Model.Id + " удалён.";
+        Status = "字典 " + item.Model.Id + " 已删除。";
         Changed();
         return true;
     }
@@ -385,7 +385,7 @@ public sealed class SchemaEditorViewModel : ObservableObject
         var number = owner.Model.Items.Count + 1;
         string key;
         while (owner.Model.FindItem(key = "KEY" + number) != null) number++;
-        var model = new SchemaEnumItem(key, "Значение " + number);
+        var model = new SchemaEnumItem(key, "值 " + number);
         var index = SelectedKey != null && ReferenceEquals(SelectedKey.Owner, owner) ? owner.Model.Items.IndexOf(SelectedKey.Model) + 1 : owner.Model.Items.Count;
         owner.Model.Items.Insert(index, model);
         var item = new EnumKeyDraft(this, owner, model);
@@ -400,15 +400,15 @@ public sealed class SchemaEditorViewModel : ObservableObject
     {
         if (item is null) return false;
         var used = item.UsageCount;
-        if (used != 0 && !Ask("Ключ «" + item.Model.Key + "» справочника " + item.Owner.Model.Id + " хранится в объектах чертежа: " + used +
-                ". Удалить ключ? Значения объектов не изменятся и будут показаны как недопустимые."))
-            return Refuse("Ключ «" + item.Model.Key + "» используется объектами (" + used + ") — удаление отменено.");
+        if (used != 0 && !Ask("键“" + item.Model.Key + "” 字典 " + item.Owner.Model.Id + " 存储在图纸对象中: " + used +
+                ". 是否删除键？对象中的值不会改变，并将显示为无效。"))
+            return Refuse("键“" + item.Model.Key + "” 被对象使用 (" + used + "）— 已取消删除。");
         var index = item.Owner.Items.IndexOf(item);
         item.Owner.Model.Items.Remove(item.Model);
         item.Owner.Items.Remove(item);
         ClearInputErrors(item);
         SelectedKey = item.Owner.Items.Count == 0 ? null : item.Owner.Items[Math.Min(index, item.Owner.Items.Count - 1)];
-        Status = "Ключ «" + item.Model.Key + "» удалён" + (used != 0 ? " (объектов с этим значением: " + used + ")." : ".");
+        Status = "键“" + item.Model.Key + "”已删除" + (used != 0 ? " (具有该值的对象: " + used + ")." : ".");
         Changed();
         return true;
     }
@@ -455,9 +455,9 @@ public sealed class SchemaEditorViewModel : ObservableObject
         value ??= "";
         if (old == value) return false;
         var used = item.UsageCount;
-        if (used != 0 && !Ask("Ключ «" + old + "» справочника " + item.Owner.Model.Id + " хранится в объектах чертежа: " + used +
-                ". Изменить ключ? Значения объектов не изменятся и будут показаны как недопустимые."))
-            return Refuse("Ключ «" + old + "» используется объектами (" + used + ") — изменение отменено.");
+        if (used != 0 && !Ask("键“" + old + "” 字典 " + item.Owner.Model.Id + " 存储在图纸对象中: " + used +
+                ". 是否更改键？对象中的值不会改变，并将显示为无效。"))
+            return Refuse("键“" + old + "” 被对象使用 (" + used + ") — 更改 已取消.");
         item.Model.Key = value;
         Changed();
         return true;
@@ -467,12 +467,12 @@ public sealed class SchemaEditorViewModel : ObservableObject
 
     public TemplateDraft AddTemplate()
     {
-        var model = new SchemaTemplate { Id = NewId("Template", id => Draft.FindTemplate(id) != null), Caption = "Новый шаблон" };
+        var model = new SchemaTemplate { Id = NewId("Template", id => Draft.FindTemplate(id) != null), Caption = "新建模板" };
         Draft.Templates.Add(model);
         var item = new TemplateDraft(this, model);
         Templates.Add(item);
         SelectedTemplate = item;
-        Status = "Добавлен шаблон " + model.Id + ".";
+        Status = "已添加模板 " + model.Id + ".";
         Changed();
         return item;
     }
@@ -483,13 +483,13 @@ public sealed class SchemaEditorViewModel : ObservableObject
         if (item is null) return false;
         var used = Usage.Count(SchemaSection.Template, item.Model.Id);
         if (used != 0 && Current?.FindTemplate(item.Model.Id) != null)
-            return Refuse("Шаблон " + item.Model.Id + " назначен объектам чертежа (" + used + ") — удаление запрещено.");
+            return Refuse("模板 " + item.Model.Id + " 已指定给图纸对象 (" + used + "）— 禁止删除。");
         var index = Templates.IndexOf(item);
         Draft.Templates.Remove(item.Model);
         Templates.Remove(item);
         ClearInputErrors(item);
         SelectedTemplate = Templates.Count == 0 ? null : Templates[Math.Min(index, Templates.Count - 1)];
-        Status = "Шаблон " + item.Model.Id + " удалён.";
+        Status = "模板 " + item.Model.Id + " 已删除。";
         Changed();
         return true;
     }
@@ -539,7 +539,7 @@ public sealed class SchemaEditorViewModel : ObservableObject
         if (old == value) return false;
         var used = Usage.Count(SchemaSection.Template, old);
         if (used != 0 && Current?.FindTemplate(old) != null && !ParameterSchema.SameId(old, value))
-            return Refuse("Шаблон " + old + " назначен объектам чертежа (" + used + ") — менять Id нельзя.");
+            return Refuse("模板 " + old + " 已指定给图纸对象 (" + used + "）— 不可更改 Id。");
         item.Model.Id = value;
         Changed();
         return true;
@@ -557,7 +557,7 @@ public sealed class SchemaEditorViewModel : ObservableObject
         var lines = loaded.Issues.Select(issue => issue.ToString()).ToList();
         if (loaded.Schema is null || loaded.HasErrors)
         {
-            lines.Add("Файл содержит ошибки; черновик не изменён.");
+            lines.Add("文件包含错误；草稿未修改。");
             Status = lines[lines.Count - 1];
             return lines;
         }
@@ -567,14 +567,14 @@ public sealed class SchemaEditorViewModel : ObservableObject
         var protectedObjects = RemovedButUsed(plan.BuildResult());
         if (protectedObjects.Count != 0)
         {
-            lines.Add("Импорт удалил бы используемые объекты: " + string.Join(", ", protectedObjects) + "; черновик не изменён.");
+            lines.Add("导入将删除正在使用的对象：" + string.Join(", ", protectedObjects) + "; 草稿 未 已修改.");
             Status = lines[lines.Count - 1];
             return lines;
         }
         Draft = plan.BuildResult();
         inputErrors.Clear();
         Reload();
-        Status = "Схема импортирована в черновик (" + (mode == SchemaImportMode.Merge ? "объединение" : "замена") + "); «Применить» запишет её в чертёж.";
+        Status = "架构已导入草稿（" + (mode == SchemaImportMode.Merge ? "合并" : "替换") + "）；点击“应用”将其写入图纸。";
         lines.Add(Status);
         return lines;
     }
@@ -588,7 +588,7 @@ public sealed class SchemaEditorViewModel : ObservableObject
     /// </summary>
     public SchemaNodWriteResult Apply(ISchemaNodTransaction transaction)
     {
-        if (HasErrors) throw new InvalidOperationException("Схема содержит ошибки: " + string.Join("; ", issues.Where(i => i.Severity == SchemaIssueSeverity.Error)));
+        if (HasErrors) throw new InvalidOperationException("架构包含错误：" + string.Join("; ", issues.Where(i => i.Severity == SchemaIssueSeverity.Error)));
         var info = new SchemaNodInfo(DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture), StampSource, StampMode);
         return SchemaNodWriter.Write(transaction, Draft, info, Types);
     }
@@ -637,8 +637,8 @@ public sealed class SchemaEditorViewModel : ObservableObject
         {
             var used = StoredCount(change.Id);
             if (used != 0)
-                yield return new SchemaIssue(SchemaIssueCode.InvalidValue, "Параметр " + change.Id, "type",
-                    "тип изменён с " + change.OldType + " на " + change.NewType + "; значения в объектах (" + used + ") будут показаны как недопустимые",
+                yield return new SchemaIssue(SchemaIssueCode.InvalidValue, "参数 " + change.Id, "type",
+                    "类型 已修改 与 " + change.OldType + " 到 " + change.NewType + "; 值 在对象中 (" + used + "）将显示为无效",
                     SchemaIssueSeverity.Warning);
         }
     }
@@ -648,7 +648,7 @@ public sealed class SchemaEditorViewModel : ObservableObject
         SchemaImport.Compare(Draft, result).Where(change => change.Kind == SchemaChangeKind.Removed && change.Section != SchemaSection.Enum &&
                 Current != null && (change.Section == SchemaSection.Parameter ? Current.FindParameter(change.Id) : (object?)Current.FindTemplate(change.Id)) != null &&
                 Used(change) != 0)
-            .Select(change => (change.Section == SchemaSection.Parameter ? StoredName(change.Id, capital: false) : "шаблон " + change.Id) +
+            .Select(change => (change.Section == SchemaSection.Parameter ? StoredName(change.Id, capital: false) : "模板 " + change.Id) +
                 " (" + Used(change) + ")")
             .ToArray();
 
@@ -730,8 +730,8 @@ public sealed class SchemaEditorViewModel : ObservableObject
     private static string Describe(SchemaChange change)
     {
         var kind = change.Kind == SchemaChangeKind.Added ? "+ " : change.Kind == SchemaChangeKind.Removed ? "− " : "~ ";
-        var section = change.Section == SchemaSection.Parameter ? "параметр " : change.Section == SchemaSection.Enum ? "справочник " : "шаблон ";
-        return kind + section + change.Id + (change.TypeChanged ? " (тип " + change.OldType + " → " + change.NewType + ")" : "");
+        var section = change.Section == SchemaSection.Parameter ? "参数 " : change.Section == SchemaSection.Enum ? "字典 " : "模板 ";
+        return kind + section + change.Id + (change.TypeChanged ? " (类型 " + change.OldType + " → " + change.NewType + ")" : "");
     }
 
     /// <summary>Text of a JSON default in a text box: strings as is, other values as compact JSON.</summary>
@@ -835,7 +835,7 @@ public sealed class ParameterDraft : ObservableObject
                 var at = part.IndexOf('=');
                 var suffix = at < 0 ? "" : part.Substring(0, at).Trim();
                 var parameter = at < 0 ? "" : part.Substring(at + 1).Trim();
-                if (suffix.Length == 0 || parameter.Length == 0) { error = "ожидается «суффикс=Id параметра»: «" + part + "»"; break; }
+                if (suffix.Length == 0 || parameter.Length == 0) { error = "应为“后缀=参数 Id”：“" + part + "”"; break; }
                 fields.Add(new RepeatField(suffix, parameter));
             }
             if (error != null) invalidText[nameof(FieldsText)] = value;
@@ -873,13 +873,13 @@ public sealed class ParameterDraft : ObservableObject
     public string DisplayName => string.IsNullOrEmpty(Model.Caption) || Model.Caption == Model.Id ? Model.Id ?? "" : Model.Caption + " (" + Model.Id + ")";
     /// <summary>Objects of the drawing storing the parameter.</summary>
     public int UsageCount => owner.StoredCount(Model.Id);
-    public string UsageText => UsageCount == 0 ? "Не хранится в объектах чертежа" : "Хранится в объектах чертежа: " + UsageCount;
+    public string UsageText => UsageCount == 0 ? "未 存储在图纸对象中" : "存储在图纸对象中：" + UsageCount;
     public string TemplatesText
     {
         get
         {
             var templates = owner.TemplatesUsing(Model.Id);
-            return templates.Count == 0 ? "Не входит в шаблоны" : "Шаблоны: " + string.Join(", ", templates.Select(template => template.DisplayName));
+            return templates.Count == 0 ? "不包含在模板中" : "模板：" + string.Join(", ", templates.Select(template => template.DisplayName));
         }
     }
     public string ReferencesText
@@ -887,7 +887,7 @@ public sealed class ParameterDraft : ObservableObject
         get
         {
             var references = owner.References(Model);
-            return references.Count == 0 ? "" : "Используется: " + string.Join(", ", references);
+            return references.Count == 0 ? "" : "使用于：" + string.Join(", ", references);
         }
     }
     /// <summary>Result of the formula on the selected object (TZXDATA 9: предпросмотр).</summary>
@@ -904,7 +904,7 @@ public sealed class ParameterDraft : ObservableObject
             Notify(name);
     }
 
-    private string ObjectPath => "Параметр " + (string.IsNullOrEmpty(Model.Id) ? "(без Id)" : Model.Id);
+    private string ObjectPath => "参数 " + (string.IsNullOrEmpty(Model.Id) ? "(无 id)" : Model.Id);
 
     private void SetEditor(string property, Action<ParameterEditor> set)
     {
@@ -923,11 +923,11 @@ public sealed class ParameterDraft : ObservableObject
         invalidText.TryGetValue(property, out var text) ? text : value?.ToString("R", CultureInfo.InvariantCulture) ?? "";
 
     private void SetInt(string property, string field, string? text, Action<ParameterEditor, int?> set) =>
-        SetNumber(property, field, text, "ожидается целое число", value =>
+        SetNumber(property, field, text, "应为整数", value =>
             int.TryParse(value.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) ? number : (int?)null, set);
 
     private void SetDouble(string property, string field, string? text, Action<ParameterEditor, double?> set) =>
-        SetNumber(property, field, text, "ожидается число", value =>
+        SetNumber(property, field, text, "应为数字", value =>
             SchemaEditorViewModel.TryParseDouble(value, out var number) ? number : (double?)null, set);
 
     /// <summary>Text that is not a number stays in the box and is reported until it is corrected.</summary>
@@ -938,7 +938,7 @@ public sealed class ParameterDraft : ObservableObject
         if (text.Trim().Length != 0 && (value = parse(text)) is null)
         {
             invalidText[property] = text;
-            owner.SetInputError(this, ObjectPath, field, error + ": «" + text + "»");
+            owner.SetInputError(this, ObjectPath, field, error + ": “" + text + "”");
             Notify(property);
             owner.Changed();
             return;
@@ -973,7 +973,7 @@ public sealed class EnumDraft : ObservableObject
         get
         {
             var parameters = owner.ParametersOf(Model.Id);
-            return parameters.Count == 0 ? "Не используется параметрами" : "Используется параметрами: " + string.Join(", ", parameters.Select(p => p.Id));
+            return parameters.Count == 0 ? "未被参数使用" : "被以下参数使用：" + string.Join(", ", parameters.Select(p => p.Id));
         }
     }
 
@@ -997,7 +997,7 @@ public sealed class EnumKeyDraft : ObservableObject
     public string Caption { get => Model.Caption ?? ""; set { Model.Caption = value ?? ""; Notify(nameof(Caption)); owner.Changed(); } }
     /// <summary>Objects storing the key in parameters of the enum.</summary>
     public int UsageCount => owner.KeyUsage(Owner.Model.Id, Model.Key);
-    public string UsageText => UsageCount == 0 ? "" : "объектов: " + UsageCount;
+    public string UsageText => UsageCount == 0 ? "" : "个对象: " + UsageCount;
 
     internal void Refresh() { Notify(nameof(UsageCount)); Notify(nameof(UsageText)); }
 }
@@ -1033,7 +1033,7 @@ public sealed class TemplateDraft : ObservableObject
     }
     public string DisplayName => Model.DisplayName;
     public int UsageCount => owner.Current?.FindTemplate(Model.Id) is null ? 0 : owner.Usage.Count(SchemaSection.Template, Model.Id);
-    public string UsageText => UsageCount == 0 ? "Не назначен объектам чертежа" : "Назначен объектам чертежа: " + UsageCount;
+    public string UsageText => UsageCount == 0 ? "未 已指定给图纸对象" : "已指定给图纸对象：" + UsageCount;
 
     internal void Reload()
     {
@@ -1065,7 +1065,7 @@ public sealed class TemplateParameterDraft : ObservableObject
         get
         {
             var parameter = Parameter;
-            if (parameter is null) return Id + " — нет в схеме";
+            if (parameter is null) return Id + " — 架构中没有";
             return string.IsNullOrEmpty(parameter.Caption) || parameter.Caption == parameter.Id ? Id : parameter.Caption + " (" + Id + ")";
         }
     }
@@ -1078,8 +1078,8 @@ public sealed class TemplateParameterDraft : ObservableObject
     private bool IsCalculated => owner.Types.Find(Parameter?.Type)?.Kind == ParameterKind.CalculatedString;
     public string InheritedDefault => IsCalculated ? Parameter?.Format ?? "" : SchemaEditorViewModel.DefaultText(Parameter?.Default);
     public string DefaultSummary => Model.Default is null
-        ? (IsCalculated ? "формула параметра: " + InheritedDefault : Parameter?.Default is null ? "без значения по умолчанию" : "по умолчанию параметра: " + InheritedDefault)
-        : "переопределено: " + DefaultText;
+        ? (IsCalculated ? "参数公式：" + InheritedDefault : Parameter?.Default is null ? "无 值 默认" : "默认 参数: " + InheritedDefault)
+        : "已覆盖：" + DefaultText;
 
     internal void Refresh()
     {

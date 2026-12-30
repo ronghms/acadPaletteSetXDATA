@@ -16,7 +16,7 @@
                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
                         <Grid>
                             <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
-                            <TextBlock x:Name="MixedPlaceholder" Text="Разное" FontStyle="Italic" Foreground="{DynamicResource PaletteMuted}"
+                            <TextBlock x:Name="MixedPlaceholder" Text="混合" FontStyle="Italic" Foreground="{DynamicResource PaletteMuted}"
                                        Margin="{TemplateBinding Padding}" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed" />
                         </Grid>
                     </Border>
@@ -107,7 +107,7 @@
                                 <TextBox x:Name="PART_EditableTextBox" Visibility="Hidden" BorderThickness="0" Padding="{TemplateBinding Padding}"
                                          VerticalAlignment="Center" Background="Transparent" IsReadOnly="{TemplateBinding IsReadOnly}"
                                          ContextMenu="{TemplateBinding ContextMenu}" />
-                                <TextBlock x:Name="MixedPlaceholder" Text="Разное" FontStyle="Italic" Foreground="{DynamicResource PaletteMuted}"
+                                <TextBlock x:Name="MixedPlaceholder" Text="混合" FontStyle="Italic" Foreground="{DynamicResource PaletteMuted}"
                                            Margin="{TemplateBinding Padding}" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed" />
                                 <ToggleButton Grid.Column="1" Focusable="False"
                                               IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">

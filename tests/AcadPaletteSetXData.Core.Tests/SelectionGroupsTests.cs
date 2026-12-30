@@ -40,7 +40,7 @@ public sealed class SelectionGroupsTests
     public void SeveralGroupsAreListedAfterAllWithTheirCounts()
     {
         var selection = Lines("C", 3, "Cable").Concat(Lines("P", 2, "Pipe")).ToArray();
-        Assert.Equal(new[] { "Все (5)", "Cable (3)", "Pipe (2)" }, Texts(selection));
+        Assert.Equal(new[] { "全部 (5)", "Cable (3)", "Pipe (2)" }, Texts(selection));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class SelectionGroupsTests
         var selection = Lines("C", 3, "Cable")
             .Append(Snapshot("P1", "Polyline", PolylineName))
             .Append(Snapshot("B1", "BlockReference", BlockName)).ToArray();
-        Assert.Equal(new[] { "Все (5)", "Cable (3)", "Полилиния (1)", "Вхождение блока (1)" }, Texts(selection));
+        Assert.Equal(new[] { "全部 (5)", "Cable (3)", "Полилиния (1)", "Вхождение блока (1)" }, Texts(selection));
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class SelectionGroupsTests
         // The example of the issue: 3 Cable, 2 Pipe and a line without SYSTEMTYPE.
         var selection = Lines("C", 3, "Cable").Concat(Lines("P", 2, "Pipe")).Concat(Lines("L", 1)).ToArray();
         var groups = SelectionGroups.Build(selection);
-        Assert.Equal(new[] { "Все (6)", "Cable (3)", "Pipe (2)", "Отрезок (1)" }, groups.Select(group => group.Text));
+        Assert.Equal(new[] { "全部 (6)", "Cable (3)", "Pipe (2)", "Отрезок (1)" }, groups.Select(group => group.Text));
         Assert.True(groups[0].IsAll);
         Assert.Equal(selection.Select(snapshot => snapshot.Handle), groups[0].Handles);
         Assert.False(SelectionGroups.Build(Lines("C", 2, "Cable").ToArray()).Single().IsAll);
@@ -69,7 +69,7 @@ public sealed class SelectionGroupsTests
     public void LargerGroupsComeFirstAndEqualGroupsKeepTheOrderOfTheSelection()
     {
         var selection = Lines("P", 1, "Pipe").Concat(Lines("C", 2, "Cable")).Concat(Lines("L", 1)).ToArray();
-        Assert.Equal(new[] { "Все (4)", "Cable (2)", "Pipe (1)", "Отрезок (1)" }, Texts(selection));
+        Assert.Equal(new[] { "全部 (4)", "Cable (2)", "Pipe (1)", "Отрезок (1)" }, Texts(selection));
     }
 
     [Fact]
@@ -126,12 +126,12 @@ public sealed class SelectionGroupsTests
         var source = new FakeSource { Snapshot = Lines("C", 3, "Cable").Concat(Lines("P", 2, "Pipe")).ToArray() };
         using var controller = new SelectionController(source, model.Selection);
         var selection = model.Selection;
-        Assert.Equal(new[] { "Все (5)", "Cable (3)", "Pipe (2)" }, selection.Groups.Select(group => group.Text));
+        Assert.Equal(new[] { "全部 (5)", "Cable (3)", "Pipe (2)" }, selection.Groups.Select(group => group.Text));
         Assert.True(selection.SelectedGroup!.IsAll);
         selection.SelectedGroup = selection.Groups[2];
         source.Snapshot = Lines("C", 1, "Cable").Concat(Lines("P", 4, "Pipe")).ToArray();
         source.Change();
-        Assert.Equal(new[] { "Все (5)", "Pipe (4)", "Cable (1)" }, selection.Groups.Select(group => group.Text));
+        Assert.Equal(new[] { "全部 (5)", "Pipe (4)", "Cable (1)" }, selection.Groups.Select(group => group.Text));
         Assert.Equal("Pipe (4)", selection.SelectedGroup!.Text);
         source.Snapshot = Array.Empty<EntityDataSnapshot>();
         source.Change();
@@ -170,7 +170,7 @@ public sealed class SelectionGroupsTests
             selection.SelectedGroup = selection.Groups.Single(group => group.Name == LineName);
             selection.ExcludeGroupCommand.Execute(null);
             Assert.Equal(new[] { "C1", "C2", "C3", "P1", "P2" }, source.Selected);
-            Assert.Equal(new[] { "Все (5)", "Cable (3)", "Pipe (2)" }, selection.Groups.Select(group => group.Text));
+            Assert.Equal(new[] { "全部 (5)", "Cable (3)", "Pipe (2)" }, selection.Groups.Select(group => group.Text));
             Assert.True(selection.SelectedGroup!.IsAll);
             Assert.Equal(1, source.Changes);
         }
@@ -184,7 +184,7 @@ public sealed class SelectionGroupsTests
         {
             var selection = model.Selection;
             Assert.True(selection.SelectedGroup!.IsAll);
-            Assert.Equal("Все (10)", selection.SelectedGroup.Text);
+            Assert.Equal("全部 (10)", selection.SelectedGroup.Text);
             Assert.True(selection.RequestKeep(selection.SelectedGroup));
             Assert.Equal(0, source.Changes);
             Assert.Equal(10, selection.Entities.Count);
@@ -238,7 +238,7 @@ public sealed class SelectionGroupsTests
             selection.SelectedGroup = selection.Groups.Single(group => group.Name == "Pipe");
             Assert.False(selection.RequestKeep(selection.SelectedGroup));
             Assert.Contains("команда активна", selection.Error);
-            Assert.Equal("Все (10)", selection.Groups[0].Text);
+            Assert.Equal("全部 (10)", selection.Groups[0].Text);
             Assert.Equal("Pipe (2)", selection.SelectedGroup!.Text);
         }
     }
@@ -259,7 +259,7 @@ public sealed class SelectionGroupsTests
         var model = new PaletteViewModel();
         var source = new ChangingSource(Lines("L", 5).Concat(Lines("C", 3, "Cable")).Concat(Polylines("P", 2, "Pipe")).ToArray());
         var controller = new SelectionController(source, model.Selection);
-        Assert.Equal(new[] { "Все (10)", "Отрезок (5)", "Cable (3)", "Pipe (2)" }, model.Selection.Groups.Select(group => group.Text));
+        Assert.Equal(new[] { "全部 (10)", "Отрезок (5)", "Cable (3)", "Pipe (2)" }, model.Selection.Groups.Select(group => group.Text));
         return (model, source, controller);
     }
 
@@ -295,7 +295,7 @@ public sealed class SelectionGroupsTests
         };
         // The template default wins over the parameter default; a template without SYSTEMTYPE and objects without a
         // template keep the AutoCAD name (the parameter default alone does not name a group).
-        Assert.Equal(new[] { "Все (6)", "Cable (2)", "Отрезок (2)", "Pipe (1)", "Вхождение блока (1)" }, TemplateTexts(selection));
+        Assert.Equal(new[] { "全部 (6)", "Cable (2)", "Отрезок (2)", "Pipe (1)", "Вхождение блока (1)" }, TemplateTexts(selection));
         var calculations = Calculations(selection);
         Assert.Equal("Cable", SelectionGroups.TemplateSystemType(calculations[0]));
         Assert.Equal("Pipe", SelectionGroups.TemplateSystemType(calculations[2]));
@@ -320,7 +320,7 @@ public sealed class SelectionGroupsTests
             // A template missing in the schema gives nothing.
             Snapshot("U1", "Line", LineName, V2(("TEMPLATE", V(1000, "UNKNOWN")))),
         };
-        Assert.Equal(new[] { "Все (5)", "Отрезок (2)", "Stored (1)", "Cable (1)", "Foreign (1)" }, TemplateTexts(selection));
+        Assert.Equal(new[] { "全部 (5)", "Отрезок (2)", "Stored (1)", "Cable (1)", "Foreign (1)" }, TemplateTexts(selection));
     }
 
     [Fact]
@@ -339,11 +339,11 @@ public sealed class SelectionGroupsTests
         var source = new ChangingSource(drawing, cache);
         using var controller = new SelectionController(source, model.Selection);
         var selection = model.Selection;
-        Assert.Equal(new[] { "Все (4)", "Cable (2)", "Pipe (1)", "Отрезок (1)" }, selection.Groups.Select(group => group.Text));
+        Assert.Equal(new[] { "全部 (4)", "Cable (2)", "Pipe (1)", "Отрезок (1)" }, selection.Groups.Select(group => group.Text));
         selection.SelectedGroup = selection.Groups.Single(group => group.Name == "Pipe");
         selection.ExcludeGroupCommand.Execute(null);
         Assert.Equal(new[] { "C1", "C2", "L1" }, source.Selected);
-        Assert.Equal(new[] { "Все (3)", "Cable (2)", "Отрезок (1)" }, selection.Groups.Select(group => group.Text));
+        Assert.Equal(new[] { "全部 (3)", "Cable (2)", "Отрезок (1)" }, selection.Groups.Select(group => group.Text));
         selection.SelectedGroup = selection.Groups.Single(group => group.Name == "Cable");
         selection.KeepGroupCommand.Execute(null);
         Assert.Equal(new[] { "C1", "C2" }, source.Selected);
@@ -370,10 +370,10 @@ public sealed class SelectionGroupsTests
             Snapshot("L4", "Line", LineName),
         };
         // Without the calculations only XDATA names the groups: the list the issue comment reports.
-        Assert.Equal(new[] { "Все (6)", "Отрезок (3)", "Полилиния (1)", "Кабель (1)", "Вхождение блока (1)" },
+        Assert.Equal(new[] { "全部 (6)", "Отрезок (3)", "Полилиния (1)", "Кабель (1)", "Вхождение блока (1)" },
             SelectionGroups.Build(selection).Select(group => group.Text));
         var calculations = cache.Get(selection).Select(values => new ObjectCalculation(values)).ToArray();
-        Assert.Equal(new[] { "Все (6)", "Кабель (4)", "Опора (1)", "Отрезок (1)" },
+        Assert.Equal(new[] { "全部 (6)", "Кабель (4)", "Опора (1)", "Отрезок (1)" },
             SelectionGroups.Build(selection, calculations).Select(group => group.Text));
     }
 
